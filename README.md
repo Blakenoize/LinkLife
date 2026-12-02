@@ -22,11 +22,11 @@ There is no server, no database, no account, no tracking. The internet itself
 is the creature's habitat.
 
 <p align="center">
-  <img src="docs/screenshots/creature.png" width="230" alt="A celestial Divine Spirit in its sky realm habitat" />
+  <img src="docs/screenshots/creature.png" width="230" alt="Home: the creature stage with status panel and care dock" />
   &nbsp;
-  <img src="docs/screenshots/arrival.png" width="230" alt="A creature arriving through a link" />
+  <img src="docs/screenshots/profile.png" width="230" alt="The creature profile with portrait and DNA fingerprint" />
   &nbsp;
-  <img src="docs/screenshots/share.png" width="230" alt="The share sheet with link and QR code" />
+  <img src="docs/screenshots/card.png" width="230" alt="The Share screen with a collectible card preview" />
 </p>
 
 <p align="center">
@@ -36,6 +36,8 @@ is the creature's habitat.
 <details>
 <summary>More screenshots</summary>
 <p align="center">
+  <img src="docs/screenshots/arrival.png" width="200" alt="A creature arriving through a link" />
+  <img src="docs/screenshots/share.png" width="200" alt="Link, QR code and exports on the Share screen" />
   <img src="docs/screenshots/egg.png" width="200" alt="A mysterious egg" />
   <img src="docs/screenshots/hatch.png" width="200" alt="Hatching reveal with birth rarity" />
   <img src="docs/screenshots/dna.png" width="200" alt="DNA view with hidden alleles, rarity views and fingerprint" />
@@ -50,6 +52,15 @@ no pre-made images).
 
 **https://link-life.netlify.app** — the official website (static hosting on
 Netlify, no backend).
+
+## What's new in v1.2 — Overlay
+
+A new interface that feels like a mobile game: a compact top bar with the
+active creature and its rarity, a fixed bottom navigation (Home, Sanctuary,
+Codex, Lineage, Share), a large creature stage with a status panel and a
+floating care dock, a creature profile, a numbered bestiary, and a Share
+screen with a collectible card, link, QR code and exports. Nothing about
+the game rules, links or saves changed.
 
 ## What's new in v1.1 — Genesis
 

@@ -38,10 +38,11 @@ function reference(body: string, stage: Stage, path: number): ArtInput {
   return { genome: generateGenomeV2(referenceSeed(body), 3), stage, mutations: [], aspects: Array.from({ length: Math.max(0, stage - 1) }, () => 0), evolutionPath: stage >= 3 ? path : -1 };
 }
 
-function Entry({ found, art, title, subtitle, onOpen }: { found: boolean; art?: ArtInput; title: string; subtitle?: string; onOpen?: () => void }): ReactElement {
+function Entry({ found, art, title, subtitle, onOpen, number }: { found: boolean; art?: ArtInput; title: string; subtitle?: string; onOpen?: () => void; number?: number }): ReactElement {
   const { t } = useI18n();
   const content = (
     <>
+      {number !== undefined && <span className="codex-number">#{String(number).padStart(3, '0')}</span>}
       {art && (
         <span className="codex-art" aria-hidden="true">
           <CreatureArt creature={art} mood="content" animated={false} silhouette={!found} title="" />
@@ -124,11 +125,11 @@ export function CodexView(): ReactElement {
   let items: ReactElement[];
   if (tab === 'families') {
     items = GENESIS_FAMILIES.filter((f) => keep(has(`family:${f}`), t(`family.${f}` as MessageKey))).map((f) => (
-      <Entry key={f} found={has(`family:${f}`)} art={reference(BODY_SHAPES_V2.find((b) => b.family === f)?.id ?? 'orb', 3, 0)} title={t(`family.${f}` as MessageKey)} subtitle={t(`familyDesc.${f}` as MessageKey)} onOpen={has(`family:${f}`) ? () => setProfile(f) : undefined} />
+      <Entry key={f} number={GENESIS_FAMILIES.indexOf(f) + 1} found={has(`family:${f}`)} art={reference(BODY_SHAPES_V2.find((b) => b.family === f)?.id ?? 'orb', 3, 0)} title={t(`family.${f}` as MessageKey)} subtitle={t(`familyDesc.${f}` as MessageKey)} onOpen={has(`family:${f}`) ? () => setProfile(f) : undefined} />
     ));
   } else if (tab === 'species') {
     items = BODY_SHAPES_V2.filter((b) => keep(has(`species:${b.id}`), t(`body.${b.id}` as MessageKey))).map((b) => (
-      <Entry key={b.id} found={has(`species:${b.id}`)} art={reference(b.id, 3, 0)} title={t(`body.${b.id}` as MessageKey)} subtitle={t(`family.${b.family}` as MessageKey)} />
+      <Entry key={b.id} number={BODY_SHAPES_V2.indexOf(b) + 1} found={has(`species:${b.id}`)} art={reference(b.id, 3, 0)} title={t(`body.${b.id}` as MessageKey)} subtitle={t(`family.${b.family}` as MessageKey)} />
     ));
   } else if (tab === 'evolutions') {
     items = GENESIS_FAMILIES.flatMap((f) =>
@@ -136,7 +137,7 @@ export function CodexView(): ReactElement {
     )
       .filter(({ f, p }) => keep(has(`path:${f}:${p}`), t(`path.${p}` as MessageKey)))
       .map(({ f, p, i }) => (
-        <Entry key={`${f}${p}`} found={has(`path:${f}:${p}`)} art={reference(BODY_SHAPES_V2.find((b) => b.family === f)?.id ?? 'orb', 5, i)} title={t(`path.${p}` as MessageKey)} subtitle={t(`family.${f}` as MessageKey)} />
+        <Entry key={`${f}${p}`} number={GENESIS_FAMILIES.indexOf(f) * 3 + i + 1} found={has(`path:${f}:${p}`)} art={reference(BODY_SHAPES_V2.find((b) => b.family === f)?.id ?? 'orb', 5, i)} title={t(`path.${p}` as MessageKey)} subtitle={t(`family.${f}` as MessageKey)} />
       ));
   } else if (tab === 'mutations') {
     items = MUTATIONS.filter((m) => keep(has(`mutation:${m.key}`), t(`mutation.${m.key}` as MessageKey))).map((m) => (
@@ -214,9 +215,12 @@ export function CodexView(): ReactElement {
           </select>
         </label>
       </div>
-      <p className="hint" role="status">
-        {t('codex.progress', { found: totals[tab].found, total: totals[tab].total })}
-      </p>
+      <div className="codex-progress" role="status">
+        <span>{t('codex.progress', { found: totals[tab].found, total: totals[tab].total })}</span>
+        <div className="stat-track">
+          <div className="stat-fill" style={{ width: `${Math.round((totals[tab].found / Math.max(1, totals[tab].total)) * 100)}%` }} />
+        </div>
+      </div>
       {items.length === 0 ? <p className="hint center">{t('codex.noResults')}</p> : <ul className={list ? 'codex-grid' : 'codex-list'}>{items}</ul>}
       {profile && <FamilyProfile family={profile} seen={seen} onClose={() => setProfile(null)} />}
     </section>

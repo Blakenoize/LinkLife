@@ -16,16 +16,13 @@ import { Habitat } from '../../render/Habitat';
 import { Dialog } from '../components/Dialog';
 import { Icon, type IconName } from '../components/Icon';
 import { StatBar } from '../components/StatBar';
-import { useGame } from '../context';
+import { useGame, useNav } from '../context';
+import { RarityBadge } from '../components/RarityBadge';
 import { useGameState } from '../game';
-import { RARITY_COLORS, familyLabel, formatAge, rarityLabel, stageLabel } from '../labels';
+import { familyLabel, formatAge, stageLabel } from '../labels';
 import { useReducedMotion } from '../motion';
 import { BreedSheet } from '../sheets/BreedSheet';
 import { NoteSheet } from '../sheets/NoteSheet';
-import { ShareSheet } from '../sheets/ShareSheet';
-import { DnaPanel } from './DnaPanel';
-import { JourneyPanel } from './JourneyPanel';
-import { LineagePanel } from './LineagePanel';
 
 const ACTION_ICONS: Record<ActionId, IconName> = { feed: 'feed', play: 'play', sleep: 'sleep', train: 'train', pet: 'pet' };
 const ACTION_REACTION: Record<ActionId, Reaction> = { feed: 'eat', play: 'play', sleep: 'sleep', train: 'train', pet: 'pet' };
@@ -180,13 +177,12 @@ function reactionText(t: (k: MessageKey, v?: Record<string, string | number>) =>
 
 function CreatureStage({ creature, favorite }: { creature: Creature; favorite: boolean }): ReactElement {
   const game = useGame();
+  const go = useNav();
   const { awayNotice, settings } = useGameState(game);
   const { t } = useI18n();
   const [r, setR] = useState<ReactionState>({ reaction: null, key: 0, text: '', xp: 0 });
-  const [sheet, setSheet] = useState<'share' | 'breed' | 'note' | null>(null);
-  const [tab, setTab] = useState<'story' | 'dna' | 'family'>('story');
+  const [sheet, setSheet] = useState<'breed' | 'note' | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
 
   const traits = useMemo(() => traitsOf(creature.genome), [creature.genome]);
   const rarity = useMemo(() => computeRarity(creature), [creature]);
@@ -224,74 +220,59 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
 
   const status = r.text || (awayNotice === creature.name ? t('react.away', { name: creature.name }) : t(`mood.${mood}` as MessageKey, { name: creature.name }));
   const canBreed = creature.stage >= BREEDING_MIN_STAGE;
+  const evoLabel = evo.nextStage === null ? t('stat.maxStage') : t('evo.next', { stage: stageLabel(t, evo.nextStage) });
 
   return (
-    <>
-      <section className="stage" aria-labelledby="creature-name">
-        <header className="creature-header">
-          <h1 id="creature-name" className="title">
-            {creature.name}
-            {favorite && <Icon name="star" size={18} filled label="★" />}
-          </h1>
-          <p className="subtitle">
-            {familyLabel(t, creature)} · {stageLabel(t, creature.stage)} · {t(`personality.${traits.personality}` as MessageKey)}
-          </p>
-          <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
-            {rarityLabel(t, rarity.tier)}
+    <section className="home" aria-labelledby="creature-name">
+      <div className={`stage-card rarity-${rarity.tier}`}>
+        <Habitat family={traits.family} hour={new Date().getHours()} sleeping={creature.sleeping} sad={mood === 'sad' || mood === 'unwell'} happy={mood === 'happy'} />
+        <div className="stage-light" aria-hidden="true" />
+        <p className="speech" aria-live="polite">
+          <span key={`speech-${r.key}`} className="speech-text">
+            {status}
           </span>
-        </header>
-
-        <div className="creature-frame with-habitat">
-          <Habitat family={traits.family} hour={new Date().getHours()} sleeping={creature.sleeping} sad={mood === 'sad' || mood === 'unwell'} happy={mood === 'happy'} />
-          <button type="button" className="creature-button" onClick={() => doAction('pet')} aria-label={`${t('action.pet')}: ${creature.name}`}>
-            <CreatureArt ref={svgRef} creature={creature} mood={mood} reaction={r.reaction} reactionKey={r.key} title={`${creature.name} — ${familyLabel(t, creature)}, ${stageLabel(t, creature.stage)}`} />
-          </button>
-          {r.xp > 0 && (
-            <span key={r.key} className="xp-pop" aria-hidden="true">
-              {t('react.xp', { xp: r.xp })}
-            </span>
-          )}
-        </div>
-
-        <p className="status-line" aria-live="polite">
-          {status}
         </p>
-
-        <div className="actions" role="group" aria-label={t('action.group')}>
-          {(['feed', 'play', 'sleep', 'train', 'pet'] as const).map((a) => {
-            const label = a === 'sleep' && creature.sleeping ? t('action.wake') : t(`action.${a}` as MessageKey);
-            return (
-              <button key={a} type="button" className={`action action-${a}`} onClick={() => doAction(a)}>
-                <span className="action-icon">
-                  <Icon name={a === 'sleep' && creature.sleeping ? 'wake' : ACTION_ICONS[a]} size={24} />
-                  {a === favoriteAction && <span className="action-fav" title={t('action.favorite')} aria-hidden="true">★</span>}
-                </span>
-                <span className="action-label">{label}</span>
-              </button>
-            );
-          })}
+        <button type="button" className="creature-button" onClick={() => doAction('pet')} aria-label={`${t('action.pet')}: ${creature.name}`}>
+          <CreatureArt creature={creature} mood={mood} reaction={r.reaction} reactionKey={r.key} title={`${creature.name} — ${familyLabel(t, creature)}, ${stageLabel(t, creature.stage)}`} />
+        </button>
+        {r.xp > 0 && (
+          <span key={`xp-${r.key}`} className="xp-pop" aria-hidden="true">
+            {t('react.xp', { xp: r.xp })}
+          </span>
+        )}
+        <div className="nameplate">
+          <div className="nameplate-text">
+            <h1 id="creature-name" className="nameplate-name">
+              {creature.name}
+              {favorite && <Icon name="star" size={16} filled label="★" />}
+            </h1>
+            <p className="nameplate-meta">
+              {familyLabel(t, creature)} · {stageLabel(t, creature.stage)} · {t(`personality.${traits.personality}` as MessageKey)}
+            </p>
+          </div>
+          <div className="nameplate-side">
+            <RarityBadge tier={rarity.tier} />
+            <button type="button" className="chip-button" onClick={() => go('profile')}>
+              <Icon name="dna" size={16} />
+              {t('home.profile')}
+            </button>
+          </div>
         </div>
+      </div>
 
+      <section className="panel status-panel" aria-label={t('home.status')}>
         <div className="stats">
-          <StatBar label={t('stat.health')} value={creature.stats.health} hue={140} />
-          <StatBar label={t('stat.hunger')} value={creature.stats.hunger} hue={25} invert />
-          <StatBar label={t('stat.happiness')} value={creature.stats.happiness} hue={320} />
-          <StatBar label={t('stat.energy')} value={creature.stats.energy} hue={195} />
+          <StatBar kind="health" icon="heart" label={t('stat.health')} value={creature.stats.health} />
+          <StatBar kind="hunger" icon="hunger" label={t('stat.hunger')} value={creature.stats.hunger} invert />
+          <StatBar kind="happiness" icon="smile" label={t('stat.happiness')} value={creature.stats.happiness} />
+          <StatBar kind="energy" icon="bolt" label={t('stat.energy')} value={creature.stats.energy} />
         </div>
-
         <div className="evolution">
-          <div className="stat-head">
-            <span>{evo.nextStage === null ? t('stat.maxStage') : t('evo.next', { stage: stageLabel(t, evo.nextStage) })}</span>
-            <span className="stat-value">{t('react.xp', { xp: creature.xp }).replace('+', '')}</span>
-          </div>
-          <div className="stat-track evo-track" role="progressbar" aria-label={t('stat.evolution')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(evo.progress * 100)}>
-            <div className="stat-fill evo-fill" style={{ width: `${Math.round(evo.progress * 100)}%` }} />
-          </div>
+          <StatBar kind="evolution" icon="sparkle" label={evoLabel} value={evo.progress * 100} detail={t('react.xp', { xp: creature.xp }).replace('+', '')} />
           {evo.blockers.length > 0 && evo.blockers[0] !== 'max-stage' && evo.progress >= 1 && (
             <p className="hint">{evo.blockers.filter((b) => b !== 'xp' && b !== 'egg').map((b) => t(`evo.blocker.${b}` as MessageKey)).join(' ')}</p>
           )}
         </div>
-
         <dl className="facts">
           <div>
             <dt>{t('stat.age')}</dt>
@@ -306,70 +287,46 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
             <dd>{creature.lineage.generation}</dd>
           </div>
         </dl>
+      </section>
 
-        <button type="button" className="cta journey-cta" onClick={() => setSheet('share')}>
-          <Icon name="share" />
-          {t('home.share')}
+      <button type="button" className="cta journey-cta" onClick={() => go('share')}>
+        <Icon name="share" />
+        {t('home.share')}
+      </button>
+      <p className="hint center">{t('home.shareHint', { name: creature.name })}</p>
+      <div className="row secondary-actions">
+        <button type="button" className="ghost" onClick={() => setSheet('note')}>
+          <Icon name="pencil" size={18} />
+          {t('home.addNote')}
         </button>
-        <p className="hint center">{t('home.shareHint', { name: creature.name })}</p>
+        <button type="button" className="ghost" onClick={() => setSheet('breed')} disabled={!canBreed} title={canBreed ? undefined : t('home.breedHint')}>
+          <Icon name="heart" size={18} />
+          {t('home.breed')}
+        </button>
+      </div>
 
-        <div className="row secondary-actions">
-          <button type="button" className="ghost" onClick={() => setSheet('note')}>
-            <Icon name="pencil" size={18} />
-            {t('home.addNote')}
-          </button>
-          <button type="button" className="ghost" onClick={() => setSheet('breed')} disabled={!canBreed} title={canBreed ? undefined : t('home.breedHint')}>
-            <Icon name="heart" size={18} />
-            {t('home.breed')}
-          </button>
-        </div>
-      </section>
-
-      <section className="details" aria-label={t('home.tabs')}>
-        <div className="tabs" role="tablist" aria-label={t('home.tabs')}>
-          {(
-            [
-              ['story', 'home.tab.story', 'journey'],
-              ['dna', 'home.tab.dna', 'dna'],
-              ['family', 'home.tab.family', 'tree'],
-            ] as const
-          ).map(([id, key, icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`panel-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              className="tab"
-              onClick={() => setTab(id)}
-              onKeyDown={(e) => {
-                const order = ['story', 'dna', 'family'] as const;
-                const i = order.indexOf(id);
-                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                  const next = order[(i + (e.key === 'ArrowRight' ? 1 : 2)) % 3] ?? 'story';
-                  setTab(next);
-                  document.getElementById(`tab-${next}`)?.focus();
-                }
-              }}
-            >
-              <Icon name={icon} size={18} />
-              {t(key)}
+      <div className="action-dock" role="group" aria-label={t('action.group')}>
+        {(['feed', 'play', 'sleep', 'train', 'pet'] as const).map((a) => {
+          const label = a === 'sleep' && creature.sleeping ? t('action.wake') : t(`action.${a}` as MessageKey);
+          return (
+            <button key={a} type="button" className={`action action-${a}`} onClick={() => doAction(a)}>
+              <span className="action-icon">
+                <Icon name={a === 'sleep' && creature.sleeping ? 'wake' : ACTION_ICONS[a]} size={24} />
+                {a === favoriteAction && (
+                  <span className="action-fav" title={t('action.favorite')} aria-hidden="true">
+                    ★
+                  </span>
+                )}
+              </span>
+              <span className="action-label">{label}</span>
             </button>
-          ))}
-        </div>
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
-          {tab === 'story' && <JourneyPanel creature={creature} svgRef={svgRef} />}
-          {tab === 'dna' && <DnaPanel creature={creature} />}
-          {tab === 'family' && <LineagePanel creature={creature} />}
-        </div>
-      </section>
+          );
+        })}
+      </div>
 
-      {sheet === 'share' && <ShareSheet creature={creature} onClose={() => setSheet(null)} />}
       {sheet === 'breed' && <BreedSheet creature={creature} onClose={() => setSheet(null)} />}
       {sheet === 'note' && <NoteSheet onClose={() => setSheet(null)} />}
-    </>
+    </section>
   );
 }
 

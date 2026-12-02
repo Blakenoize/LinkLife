@@ -262,3 +262,139 @@ export async function renderJourneyCard(svg: SVGSVGElement, title: string, subti
   ctx.fillText(footer, W / 2, H - 56);
   return toBlob(canvas);
 }
+
+export interface CollectibleData {
+  name: string;
+  subtitle: string;
+  rarity: string;
+  rarityColor: string;
+  personality: [string, string];
+  generation: [string, string];
+  journeys: [string, string];
+  fingerprint: string;
+  website: string;
+  tagline: string;
+}
+
+/** Collectible trading-card export, 1080×1512 (5:7), with a rarity foil frame. */
+export async function renderCollectibleCard(svg: SVGSVGElement, habitat: SVGSVGElement | null, d: CollectibleData, accent: string, seed: number): Promise<Blob> {
+  const H = 1512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  background(ctx, H, accent, seed);
+  const M = 48;
+  // Foil frame.
+  const foil = ctx.createLinearGradient(0, 0, W, H);
+  foil.addColorStop(0, d.rarityColor);
+  foil.addColorStop(0.35, '#ffffff');
+  foil.addColorStop(0.5, d.rarityColor);
+  foil.addColorStop(0.75, '#8a5cff');
+  foil.addColorStop(1, d.rarityColor);
+  ctx.fillStyle = foil;
+  ctx.beginPath();
+  ctx.roundRect(M, M, W - M * 2, H - M * 2, 56);
+  ctx.fill();
+  const inner = ctx.createLinearGradient(0, M, 0, H - M);
+  inner.addColorStop(0, '#16123a');
+  inner.addColorStop(1, '#0a0a1e');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.roundRect(M + 10, M + 10, W - M * 2 - 20, H - M * 2 - 20, 48);
+  ctx.fill();
+  const X = M + 54;
+  const IW = W - X * 2;
+  // Header.
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 76px ${FONT}`;
+  ctx.fillText(d.name, X, M + 128);
+  ctx.font = `500 34px ${FONT}`;
+  ctx.fillStyle = 'rgba(225,222,255,0.78)';
+  ctx.fillText(d.subtitle, X, M + 180);
+  // Rarity gem pill (top right).
+  ctx.font = `700 30px ${FONT}`;
+  const pw = ctx.measureText(d.rarity.toUpperCase()).width + 84;
+  const px = W - X - pw;
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.strokeStyle = d.rarityColor;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(px, M + 72, pw, 64, 32);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = d.rarityColor;
+  ctx.beginPath();
+  ctx.moveTo(px + 34, M + 88);
+  ctx.lineTo(px + 46, M + 104);
+  ctx.lineTo(px + 34, M + 120);
+  ctx.lineTo(px + 22, M + 104);
+  ctx.closePath();
+  ctx.fill();
+  ctx.textBaseline = 'middle';
+  ctx.fillText(d.rarity.toUpperCase(), px + 58, M + 105);
+  // Portrait window.
+  const py = M + 220;
+  const ph = 820;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(X, py, IW, ph, 36);
+  ctx.clip();
+  if (habitat) {
+    const hab = await svgToImage(habitat, IW, ph);
+    ctx.drawImage(hab, X, py, IW, ph);
+  } else {
+    ctx.fillStyle = '#1b1640';
+    ctx.fillRect(X, py, IW, ph);
+  }
+  const shade = ctx.createLinearGradient(0, py, 0, py + ph);
+  shade.addColorStop(0.6, 'rgba(10,10,30,0)');
+  shade.addColorStop(1, 'rgba(10,10,30,0.55)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(X, py, IW, ph);
+  const img = await svgToImage(svg, 780);
+  ctx.drawImage(img, X + (IW - 780) / 2, py + 20, 780, 780);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(X, py, IW, ph, 36);
+  ctx.stroke();
+  // Stats row.
+  const sy = py + ph + 40;
+  const cells = [d.personality, d.generation, d.journeys];
+  const cw = (IW - 32) / 3;
+  cells.forEach(([label, value], i) => {
+    const cx = X + i * (cw + 16);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.beginPath();
+    ctx.roundRect(cx, sy, cw, 130, 24);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(200,194,255,0.6)';
+    ctx.font = `600 24px ${FONT}`;
+    ctx.fillText(label.toUpperCase(), cx + cw / 2, sy + 48);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 38px ${FONT}`;
+    ctx.fillText(value, cx + cw / 2, sy + 100);
+  });
+  // Footer.
+  const fy = H - M - 64;
+  ctx.textAlign = 'left';
+  ctx.font = `500 28px ui-monospace, Menlo, Consolas, monospace`;
+  ctx.fillStyle = 'rgba(126,240,255,0.85)';
+  ctx.fillText(d.fingerprint, X, fy);
+  ctx.textAlign = 'right';
+  ctx.font = `800 32px ${FONT}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('LINKLIFE', W - X, fy);
+  ctx.textAlign = 'center';
+  ctx.font = `500 24px ${FONT}`;
+  ctx.fillStyle = 'rgba(200,194,255,0.7)';
+  ctx.fillText(`${d.tagline} · ${d.website}`, W / 2, fy + 44);
+  return toBlob(canvas);
+}

@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { createLink, dismissMoments, hatch } from './helpers';
+import { createLink, dismissMoments, goTo, hatch } from './helpers';
 
 test('hatch → name → feed → play → link → fresh browser → adopt → continue', async ({ page, browser, baseURL }) => {
   await hatch(page, 'Lumi');
   await page.getByRole('button', { name: 'Feed', exact: true }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await dismissMoments(page);
-  await expect(page.locator('.status-line')).not.toBeEmpty();
+  await expect(page.locator('.speech')).not.toBeEmpty();
 
   const link = await createLink(page, 'Take good care of Lumi!');
   // The sender keeps their own timeline, with the handoff recorded.
+  await goTo(page, 'Lineage');
+  await page.getByRole('tab', { name: 'Journey' }).click();
   await expect(page.getByText('Passed on').first()).toBeVisible();
 
   // A completely separate browser context: no shared storage.
@@ -24,14 +26,14 @@ test('hatch → name → feed → play → link → fresh browser → adopt → 
 
   await expect(recipient.getByRole('heading', { name: 'Lumi', level: 1 })).toBeVisible();
   expect(new URL(recipient.url()).hash).toBe('');
-  await expect(recipient.getByText('Germany').first()).toBeVisible();
   await expect(recipient.locator('.facts')).toContainText('1'); // journey count
 
   // The journey continues on the new device.
   await recipient.getByRole('button', { name: 'Pet', exact: true }).click();
-  await dismissMoments(recipient);
-  await recipient.getByRole('tab', { name: 'Lineage' }).click();
+  await goTo(recipient, 'Lineage');
   await expect(recipient.getByText('Forked from snapshot')).toBeVisible();
+  await recipient.getByRole('tab', { name: 'Journey' }).click();
+  await expect(recipient.getByText('Germany').first()).toBeVisible();
 
   // Reloading keeps the adopted creature (IndexedDB) and does not re-import.
   await recipient.reload();
@@ -47,7 +49,7 @@ test('opening my own link again creates a parallel timeline instead of overwriti
   const arrival = page.getByRole('dialog', { name: 'A creature has arrived' });
   await expect(arrival.getByText(/parallel timeline/)).toBeVisible();
   await arrival.getByRole('button', { name: 'Adopt & continue the journey' }).click();
-  await page.getByRole('button', { name: 'Sanctuary' }).click();
+  await goTo(page, 'Sanctuary');
   await expect(page.getByText('2 timelines').first()).toBeVisible();
   await expect(page.locator('.sanctuary-card')).toHaveCount(2);
 });

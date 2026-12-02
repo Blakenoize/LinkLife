@@ -1,7 +1,7 @@
 {
   "name": "linklife",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "The creature that lives in a link.",
   "license": "MIT",
   "type": "module",

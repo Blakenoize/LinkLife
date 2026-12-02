@@ -9,7 +9,8 @@ import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { useGame } from '../context';
 import { useGameState } from '../game';
-import { RARITY_COLORS, familyLabel, rarityLabel, stageLabel } from '../labels';
+import { familyLabel, stageLabel } from '../labels';
+import { RarityBadge } from '../components/RarityBadge';
 import { ImportPanel } from '../sheets/ImportPanel';
 import type { StoredCreature } from '../../storage/db';
 
@@ -24,27 +25,24 @@ function Card({ entry, active, timelines, onOpen, onDelete }: { entry: StoredCre
   const exportOne = async (): Promise<void> => {
     downloadText(await exportCreatureFile(c, ''), `${fileSafe(c.name || 'egg')}${FILE_EXTENSION}`, FILE_MIME);
   };
+  const tier = c.stage > 0 ? rarity.tier : 'common';
   return (
-    <li className={`sanctuary-card ${active ? 'is-active' : ''}`}>
+    <li className={`sanctuary-card rarity-${tier} ${active ? 'is-active' : ''} ${entry.favorite ? 'is-favorite' : ''}`}>
       <button type="button" className="card-main" onClick={onOpen} aria-label={t('sanctuary.select', { name })}>
-        <span className="card-creature" aria-hidden="true">
-          <CreatureArt creature={c} mood={c.sleeping ? 'sleeping' : 'content'} animated={false} title="" />
+        <span className="card-portrait" aria-hidden="true">
+          <span className="card-creature">
+            <CreatureArt creature={c} mood={c.sleeping ? 'sleeping' : 'content'} animated={false} title="" />
+          </span>
+          {active && <span className="badge badge-active">{t('sanctuary.activeBadge')}</span>}
+          {timelines > 1 && <span className="badge">{t('sanctuary.timelines', { count: timelines })}</span>}
         </span>
         <span className="card-name">{name}</span>
-        <span className="card-meta">
-          {c.stage > 0 ? `${familyLabel(t, c)} · ${stageLabel(t, c.stage)}` : stageLabel(t, 0)}
-        </span>
+        <span className="card-meta">{c.stage > 0 ? `${familyLabel(t, c)} · ${stageLabel(t, c.stage)}` : stageLabel(t, 0)}</span>
         <span className="card-meta">
           {/* An egg's rarity stays a secret until it hatches. */}
-          {c.stage > 0 && (
-            <>
-              <span style={{ color: RARITY_COLORS[rarity.tier] }}>{rarityLabel(t, rarity.tier)}</span> ·{' '}
-            </>
-          )}
-          {t('stat.generation')} {c.lineage.generation}
+          {c.stage > 0 && <RarityBadge tier={rarity.tier} size="xs" />}
+          <span className="card-gen">{`${t('card.generation')} ${c.lineage.generation}`}</span>
         </span>
-        {timelines > 1 && <span className="badge">{t('sanctuary.timelines', { count: timelines })}</span>}
-        {active && <span className="badge badge-active">{t('sanctuary.active')}</span>}
       </button>
       <div className="card-tools">
         <button

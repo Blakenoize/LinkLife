@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-02 — Overlay
+
+### Changed
+- **New mobile-game interface**: compact fixed top bar (brand, active
+  creature, family, rarity badge, sound toggle, menu) and a fixed bottom
+  navigation — Home, Sanctuary, Codex, Lineage, Share. Profile,
+  Achievements and Settings moved into the menu.
+- **Home**: large creature stage with habitat, lighting and a nameplate;
+  status panel with icons and animated bars (health, hunger, happiness,
+  energy, evolution); a floating care dock with big tap targets and
+  pressed states.
+- **Share** is now its own screen: collectible card preview, link pill,
+  embedded QR code and an export grid.
+- **Creature profile**: large portrait, personality, age, favourite
+  activity, rarity, DNA fingerprint, mutations and lineage summary.
+- **Lineage** screen (family tree and journey), **Sanctuary** cards with
+  rarity colour coding, active and favourite markers, **Codex** as a
+  numbered bestiary with a progress bar.
+- **Collectible card PNG** (1080 × 1512) with foil frame, portrait, stats,
+  fingerprint and LINKLIFE branding.
+- Screen transitions and tap feedback; all motion respects reduced motion.
+
+No game rules, link formats or saves changed.
+
 ## [1.1.0] — 2026-12-02 — Genesis
 
 ### Added

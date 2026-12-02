@@ -1,9 +1,11 @@
 /** Deutsch. Must define every key of `en` (enforced by the type). */
 import { deGenesis } from './de-genesis';
+import { deOverlay } from './de-overlay';
 import type { Messages } from './en';
 
 export const de: Messages = {
   ...deGenesis,
+  ...deOverlay,
   'app.name': 'LINKLIFE',
   'app.tagline': 'Das Wesen, das in einem Link lebt.',
   'app.loading': 'Wird geweckt…',

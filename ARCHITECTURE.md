@@ -110,6 +110,30 @@ A 10-second interval calls `game.tick()` while the page is visible; changes
 are persisted at most once per simulated minute, plus immediately on actions
 and when the page is hidden.
 
+## Screens and navigation (v1.2 overlay)
+
+`src/ui/App.tsx` renders a fixed top bar (brand, active creature with family
+and rarity badge, sound toggle, menu), the current screen and a fixed bottom
+navigation with five destinations. Screens switch through `NavContext`
+(`useNav()` in `src/ui/context.ts`); there is no router because the URL
+fragment belongs to creature links.
+
+| Screen | File |
+|---|---|
+| Home — creature stage, status panel, floating care dock | `views/HomeView.tsx` |
+| Sanctuary | `views/SanctuaryView.tsx` |
+| Codex (bestiary) | `views/CodexView.tsx` |
+| Lineage — family tree and journey | `views/LineageView.tsx` |
+| Share — collectible card, link, QR, exports | `views/ShareView.tsx` |
+| Profile (from the top bar or menu) | `views/ProfileView.tsx` |
+| Achievements, Settings (menu) | `views/AchievementsView.tsx`, `views/SettingsView.tsx` |
+
+Styles are layered: `base.css` → `creature.css` → `components.css` →
+`genesis.css` → `overlay.css` (the v1.2 look: glass panels, rarity colour
+tokens `--rc`, fixed bars, transitions; all motion respects reduced motion).
+The PNG collectible card is drawn on a canvas by `renderCollectibleCard` in
+`src/share/card.ts` and mirrors the on-screen `CollectibleCard`.
+
 ## Offline & deployment
 
 `vite.config.ts` contains two small build plugins:
