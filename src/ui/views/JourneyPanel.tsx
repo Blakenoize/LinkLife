@@ -5,7 +5,7 @@ import { renderJourneyCard } from '../../share/card';
 import { downloadBlob, fileSafe } from '../../share/download';
 import { Icon, type IconName } from '../components/Icon';
 import { eventLabel, familyLabel, stageLabel } from '../labels';
-import { computePhenotype } from '../../render/phenotype';
+import { creatureGlow } from '../../render/CreatureArt';
 
 const EVENT_ICONS: Record<string, IconName> = {
   birth: 'egg',
@@ -40,7 +40,7 @@ export function JourneyPanel({ creature, svgRef }: { creature: Creature; svgRef?
         `${familyLabel(t, creature)} · ${t('journey.total', { shown: creature.journey.length, total: creature.journeyTotal })}`,
         rows,
         `LINKLIFE · ${t('app.tagline')}`,
-        computePhenotype(creature).palette.glow,
+        creatureGlow(creature),
         creature.genome.seed,
       );
       downloadBlob(blob, `${fileSafe(creature.name)}-journey.png`);

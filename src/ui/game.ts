@@ -9,7 +9,8 @@ import type { ParsedFile } from '../codec/file';
 import { decodePayload } from '../codec/link';
 import { newlyUnlocked, type AchievementId } from '../core/achievements';
 import { breed } from '../core/breeding';
-import { createEgg, hatch } from '../core/creature';
+import { createGenesisEgg, hatch } from '../core/creature';
+import { EMPTY_CODEX, discover, isCodexState, sanitizeCodex, type CodexState } from '../core/codex';
 import { isCountryCode } from '../core/countries';
 import { randomSeed } from '../core/ids';
 import { addJourneyEntry, makeEntry, type Signature } from '../core/journey';
@@ -27,6 +28,8 @@ export interface Settings {
   nickname: string;
   country: string;
   motion: MotionSetting;
+  /** Optional synthesised sound effects and habitat ambience (off by default). */
+  sound: boolean;
 }
 
 export type Moment =
@@ -60,9 +63,10 @@ export interface GameState {
   arrival: Arrival | null;
   /** Set when a creature caught up on time passed while the app was closed. */
   awayNotice: string | null;
+  codex: CodexState;
 }
 
-const DEFAULT_SETTINGS: Settings = { language: DEFAULT_LANGUAGE, nickname: '', country: '', motion: 'system' };
+const DEFAULT_SETTINGS: Settings = { language: DEFAULT_LANGUAGE, nickname: '', country: '', motion: 'system', sound: false };
 
 function isSettings(v: unknown): v is Partial<Settings> {
   return typeof v === 'object' && v !== null;
@@ -78,6 +82,7 @@ function cleanSettings(raw: Partial<Settings> | undefined): Settings {
     nickname: sanitizeText(r.nickname, LIMITS.NICKNAME_MAX),
     country: isCountryCode(r.country) ? r.country : '',
     motion: r.motion === 'reduced' || r.motion === 'full' ? r.motion : 'system',
+    sound: r.sound === true,
   };
 }
 
@@ -96,6 +101,7 @@ export class Game {
     toasts: [],
     arrival: null,
     awayNotice: null,
+    codex: EMPTY_CODEX,
   };
   private listeners = new Set<() => void>();
   private store: Store | null = null;
@@ -202,7 +208,15 @@ export class Game {
     if (moments.length > 0) this.set({ moments: [...this.state.moments, ...moments] });
   }
 
+  private updateCodex(): void {
+    const codex = discover(this.state.codex, this.state.entries.map((e) => e.creature), this.clock());
+    if (codex === this.state.codex) return;
+    this.set({ codex });
+    void this.persistMeta('codex', codex);
+  }
+
   private checkAchievements(events: { bred?: boolean; adopted?: boolean } = {}): void {
+    this.updateCodex();
     const ids: AchievementId[] = newlyUnlocked({ creatures: this.state.entries.map((e) => e.creature), events }, this.state.achievements);
     if (ids.length === 0) return;
     const now = this.clock();
@@ -218,11 +232,12 @@ export class Game {
 
   async init(store?: Store): Promise<void> {
     this.store = store ?? (await Store.open());
-    const [{ creatures, corrupted }, settings, achievements, activeId] = await Promise.all([
+    const [{ creatures, corrupted }, settings, achievements, activeId, codex] = await Promise.all([
       this.store.load(),
       this.store.getMeta('settings', isSettings),
       this.store.getMeta('achievements', isRecord),
       this.store.getMeta('activeId', isString),
+      this.store.getMeta('codex', isCodexState),
     ]);
     const now = this.clock();
     let awayNotice: string | null = null;
@@ -245,6 +260,7 @@ export class Game {
       activeId: activeId && entries.some((e) => e.id === activeId) ? activeId : (entries.at(-1)?.id ?? null),
       moments,
       awayNotice,
+      codex: sanitizeCodex(codex),
     });
     for (const e of entries) void this.persist(e);
     if (entries.length === 0) this.newEgg();
@@ -274,7 +290,7 @@ export class Game {
   /* ---------------- creature actions ---------------- */
 
   newEgg(): StoredCreature {
-    const entry = this.upsert(createEgg(this.clock(), this.signature));
+    const entry = this.upsert(createGenesisEgg(this.clock(), this.signature));
     this.select(entry.id);
     return entry;
   }
@@ -419,7 +435,9 @@ export class Game {
     const byId = new Map(this.state.entries.map((e) => [e.id, e]));
     for (const e of toSave) byId.set(e.id, e);
     const achievements = { ...parsed.achievements, ...this.state.achievements };
-    this.set({ entries: [...byId.values()], achievements });
+    const seen = { ...parsed.codex.seen, ...this.state.codex.seen };
+    this.set({ entries: [...byId.values()], achievements, codex: { seen } });
+    void this.persistMeta('codex', { seen });
     try {
       await this.store?.saveMany(toSave);
     } catch {

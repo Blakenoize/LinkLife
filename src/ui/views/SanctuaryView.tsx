@@ -3,8 +3,7 @@ import { FILE_EXTENSION, FILE_MIME, exportBackupFile, exportCreatureFile, type P
 import { groupTimelines } from '../../core/lineage';
 import { computeRarity } from '../../core/rarity';
 import { useI18n } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt } from '../../render/CreatureArt';
 import { downloadText, fileSafe } from '../../share/download';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
@@ -20,7 +19,6 @@ function Card({ entry, active, timelines, onOpen, onDelete }: { entry: StoredCre
   const game = useGame();
   const { t } = useI18n();
   const c = entry.creature;
-  const phenotype = useMemo(() => computePhenotype(c), [c]);
   const rarity = useMemo(() => computeRarity(c), [c]);
   const name = c.name || t('sanctuary.unnamed');
   const exportOne = async (): Promise<void> => {
@@ -30,7 +28,7 @@ function Card({ entry, active, timelines, onOpen, onDelete }: { entry: StoredCre
     <li className={`sanctuary-card ${active ? 'is-active' : ''}`}>
       <button type="button" className="card-main" onClick={onOpen} aria-label={t('sanctuary.select', { name })}>
         <span className="card-creature" aria-hidden="true">
-          <CreatureSvg phenotype={phenotype} mood={c.sleeping ? 'sleeping' : 'content'} animated={false} title="" />
+          <CreatureArt creature={c} mood={c.sleeping ? 'sleeping' : 'content'} animated={false} title="" />
         </span>
         <span className="card-name">{name}</span>
         <span className="card-meta">
@@ -93,6 +91,7 @@ export function SanctuaryView({ onOpen }: { onOpen: () => void }): ReactElement 
       activeId: state.activeId,
       achievements: state.achievements,
       settings: { language: state.settings.language, nickname: state.settings.nickname, country: state.settings.country },
+      codex: state.codex,
     });
     downloadText(text, `linklife-backup-${new Date().toISOString().slice(0, 10)}${FILE_EXTENSION}`, FILE_MIME);
     game.toast('success', 'backup.done');

@@ -5,6 +5,7 @@
 import { isCountryCode } from '../core/countries';
 import { LIMITS, sanitizeText } from '../core/limits';
 import type { Creature } from '../core/types';
+import { EMPTY_CODEX, sanitizeCodex, type CodexState } from '../core/codex';
 import { encodeBase64Url } from './base64url';
 import { pack, type Decoded } from './binary';
 import { CodecError } from './errors';
@@ -46,6 +47,8 @@ export interface BackupFile {
   creatures: BackupEntry[];
   achievements: Record<string, number>;
   settings: BackupSettings;
+  /** v1.1+: local Discovery Codex (optional; ignored by older versions). */
+  codex?: CodexState;
 }
 
 export async function exportCreatureFile(creature: Creature, snapshotId: string, now = new Date()): Promise<string> {
@@ -61,7 +64,7 @@ export async function exportCreatureFile(creature: Creature, snapshotId: string,
 
 export async function exportBackupFile(
   entries: ReadonlyArray<{ creature: Creature; favorite: boolean }>,
-  extra: { activeId: string | null; achievements: Record<string, number>; settings: BackupSettings },
+  extra: { activeId: string | null; achievements: Record<string, number>; settings: BackupSettings; codex?: CodexState },
   now = new Date(),
 ): Promise<string> {
   const creatures: BackupEntry[] = [];
@@ -75,6 +78,7 @@ export async function exportBackupFile(
     creatures,
     achievements: extra.achievements,
     settings: extra.settings,
+    ...(extra.codex ? { codex: extra.codex } : {}),
   };
   return JSON.stringify(file);
 }
@@ -103,6 +107,7 @@ export type ParsedFile =
       settings: BackupSettings;
       /** Unix seconds from the file, or null when missing/invalid. */
       exportedAt: number | null;
+      codex: CodexState;
     };
 
 /** Parses either kind of .linklife file. All content is treated as untrusted. */
@@ -146,7 +151,8 @@ export async function parseLinklifeFile(text: string): Promise<ParsedFile> {
     const activeId = typeof data.activeId === 'string' && /^[0-9a-f]{16}$/.test(data.activeId) ? data.activeId : null;
     const parsedDate = typeof data.exportedAt === 'string' && data.exportedAt.length < 40 ? Date.parse(data.exportedAt) : NaN;
     const exportedAt = Number.isFinite(parsedDate) ? Math.floor(parsedDate / 1000) : null;
-    return { kind: 'backup', creatures, rejected, activeId, achievements, settings, exportedAt };
+    const codex = data.codex === undefined ? EMPTY_CODEX : sanitizeCodex(data.codex);
+    return { kind: 'backup', creatures, rejected, activeId, achievements, settings, exportedAt, codex };
   }
   throw new CodecError('not-linklife');
 }

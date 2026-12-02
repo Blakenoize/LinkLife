@@ -1,9 +1,8 @@
-import { useMemo, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { BREEDING_MIN_STAGE, breedingBlockers } from '../../core/breeding';
 import type { Creature } from '../../core/types';
 import { useI18n } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt } from '../../render/CreatureArt';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { useGame } from '../context';
@@ -12,8 +11,7 @@ import { familyLabel, stageLabel } from '../labels';
 import { ImportPanel } from './ImportPanel';
 
 function Mini({ creature }: { creature: Creature }): ReactElement {
-  const ph = useMemo(() => computePhenotype(creature), [creature]);
-  return <CreatureSvg phenotype={ph} mood="happy" animated={false} title={creature.name} />;
+  return <CreatureArt creature={creature} mood="happy" animated={false} title={creature.name} />;
 }
 
 export function BreedSheet({ creature, onClose }: { creature: Creature; onClose: () => void }): ReactElement {

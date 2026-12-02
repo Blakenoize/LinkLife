@@ -1,13 +1,12 @@
 /** Shown when a creature arrives through a link or file. Never overwrites anything. */
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { FORMAT_VERSION } from '../../codec/binary';
 import { traitsOf } from '../../core/traits';
 import { computeRarity } from '../../core/rarity';
 import { moodOf } from '../../core/simulation';
 import { rendererFor } from '../../core/version';
 import { useI18n, type MessageKey } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt } from '../../render/CreatureArt';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { useGame } from '../context';
@@ -19,7 +18,6 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
   const { arrival } = useGameState(game);
   const { t, countryName } = useI18n();
   const decoded = arrival?.status === 'ready' ? arrival.decoded : null;
-  const phenotype = useMemo(() => (decoded ? computePhenotype(decoded.creature) : null), [decoded]);
   if (!arrival) return null;
 
   const close = (): void => {
@@ -66,9 +64,9 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
   return (
     <Dialog open onClose={close} title={t('arrival.title')} className="arrival-sheet">
       <div className="stack center" data-testid="arrival">
-        {phenotype && (
+        {decoded && (
           <div className="arrival-creature">
-            <CreatureSvg phenotype={phenotype} mood={moodOf(c)} title={c.name || t('egg.title')} />
+            <CreatureArt creature={c} mood={moodOf(c)} title={c.name || t('egg.title')} />
           </div>
         )}
         <h3 className="title">{c.name || t('egg.title')}</h3>

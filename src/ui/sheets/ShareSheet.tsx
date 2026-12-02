@@ -7,8 +7,7 @@ import { LIMITS } from '../../core/limits';
 import { computeRarity } from '../../core/rarity';
 import type { Creature } from '../../core/types';
 import { useI18n } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt, creatureGlow } from '../../render/CreatureArt';
 import { renderCreatureCard } from '../../share/card';
 import { copyText, downloadBlob, downloadText, fileSafe } from '../../share/download';
 import { qrMatrix } from '../../share/qr';
@@ -46,7 +45,6 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
   const svgRef = useRef<SVGSVGElement>(null);
 
   const subject = ready?.creature ?? creature;
-  const phenotype = useMemo(() => computePhenotype(subject), [subject]);
   const caption = useMemo(() => shareCaption(subject, t), [subject, t]);
   const qr = useMemo(() => (ready && showQr ? qrMatrix(ready.url) : null), [ready, showQr]);
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -85,7 +83,7 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
         lines: [caption],
         footer: `LINKLIFE · ${t('app.tagline')}`,
       },
-      phenotype.palette.glow,
+      creatureGlow(ready.creature),
       ready.creature.genome.seed,
     );
   };
@@ -132,7 +130,7 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
     <Dialog open onClose={onClose} title={t('share.title')} className="share-sheet">
       <div className="share-preview">
         <div className="share-creature">
-          <CreatureSvg ref={svgRef} phenotype={phenotype} mood="happy" title={subject.name} />
+          <CreatureArt ref={svgRef} creature={subject} mood="happy" title={subject.name} />
         </div>
         <p className="lede">{t('share.intro', { name: subject.name })}</p>
       </div>

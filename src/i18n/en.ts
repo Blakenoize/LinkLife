@@ -1,5 +1,8 @@
 /** English (source language). Every visible string lives here. */
+import { enGenesis } from './en-genesis';
+
 export const en = {
+  ...enGenesis,
   'app.name': 'LINKLIFE',
   'app.tagline': 'The creature that lives in a link.',
   'app.loading': 'Waking up…',

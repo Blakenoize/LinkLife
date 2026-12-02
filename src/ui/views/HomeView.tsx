@@ -8,8 +8,10 @@ import { computeRarity } from '../../core/rarity';
 import { moodOf, type ActionOutcome } from '../../core/simulation';
 import type { ActionId, Creature } from '../../core/types';
 import { useI18n, type MessageKey } from '../../i18n';
-import { CreatureSvg, type Reaction } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import type { Reaction } from '../../render/CreatureSvg';
+import { CreatureArt } from '../../render/CreatureArt';
+import { BIRTH_TIERS } from '../../core/genesis/rarity';
+import { playSfx } from '../audio';
 import { Dialog } from '../components/Dialog';
 import { Icon, type IconName } from '../components/Icon';
 import { StatBar } from '../components/StatBar';
@@ -29,22 +31,32 @@ const ACTION_REACTION: Record<ActionId, Reaction> = { feed: 'eat', play: 'play',
 
 /* ------------------------------------------------------------------ */
 
+const TIER_GLOW = ['#cdb8ff', '#7fe0b0', '#6ec3ff', '#c38bff', '#ffc861', '#ff7ad9', '#ffffff'] as const;
+type HatchStep = 'idle' | 'shake' | 'crack' | 'burst' | 'reveal' | 'naming';
+
 function EggStage({ creature }: { creature: Creature }): ReactElement {
   const game = useGame();
   const { t } = useI18n();
   const reduced = useReducedMotion();
-  const [phase, setPhase] = useState<'idle' | 'hatching' | 'naming'>('idle');
+  const [step, setStep] = useState<HatchStep>('idle');
   const [name, setName] = useState('');
   const [suggestion, setSuggestion] = useState(0);
   const [error, setError] = useState(false);
-  const phenotype = useMemo(() => computePhenotype(creature), [creature]);
   const parents = creature.lineage.ancestors.filter((a) => a.slot < 2);
+  const tier = creature.birthRarity;
+  const glow = tier >= 0 ? (TIER_GLOW[tier] ?? TIER_GLOW[0]) : TIER_GLOW[0];
+  const preview = useMemo(() => ({ ...creature, stage: 1 as const }), [creature]);
+  const familyName = t(`family.${traitsOf(creature.genome).family}` as MessageKey);
 
   useEffect(() => {
-    if (phase !== 'hatching') return;
-    const id = setTimeout(() => setPhase('naming'), reduced ? 200 : 1900);
+    if (step === 'idle' || step === 'reveal' || step === 'naming') return;
+    const slow = 1 + Math.max(0, tier) * 0.15;
+    const durations: Record<string, number> = { shake: 1300 * slow, crack: 1200 * slow, burst: 900 };
+    const next: Record<string, HatchStep> = { shake: 'crack', crack: 'burst', burst: 'reveal' };
+    if (step === 'burst') playSfx('hatch', Math.max(0, tier));
+    const id = setTimeout(() => setStep(next[step] ?? 'reveal'), reduced ? 120 : durations[step]);
     return () => clearTimeout(id);
-  }, [phase, reduced]);
+  }, [step, reduced, tier]);
 
   const confirm = (): void => {
     if (!name.trim()) {
@@ -54,22 +66,51 @@ function EggStage({ creature }: { creature: Creature }): ReactElement {
     game.hatchActive(name);
   };
 
+  const revealing = step === 'reveal' || step === 'naming';
   return (
-    <section className="stage egg-stage" aria-labelledby="egg-title">
+    <section className={`stage egg-stage hatch-${step} hatch-tier-${Math.max(0, tier)}`} aria-labelledby="egg-title" style={{ ['--hatch-glow' as string]: glow }}>
       <div className="creature-frame">
-        <CreatureSvg phenotype={phenotype} mood="egg" title={t('egg.title')} hatching={phase !== 'idle'} />
+        {revealing ? (
+          <div className="hatch-reveal">
+            <div className="hatch-burst" aria-hidden="true" />
+            <CreatureArt creature={preview} mood="happy" reaction="play" title={familyName} />
+          </div>
+        ) : (
+          <CreatureArt creature={creature} mood="egg" title={t('egg.title')} hatching={step !== 'idle'} hatchPhase={step === 'idle' ? 'idle' : step === 'shake' ? 'shake' : step === 'crack' ? 'crack' : 'burst'} eggGlow={step === 'idle' ? TIER_GLOW[0] : glow} />
+        )}
       </div>
-      <h1 id="egg-title" className="title">
-        {parents.length === 2 ? t('egg.offspring', { a: parents[0]?.name ?? '?', b: parents[1]?.name ?? '?' }) : t('egg.title')}
-      </h1>
-      <p className="lede">{t('egg.subtitle')}</p>
-      <p className="hint">{t('egg.hint', { family: familyLabel(t, creature) })}</p>
-      <button type="button" className="cta" onClick={() => setPhase('hatching')} disabled={phase !== 'idle'}>
-        <Icon name="sparkle" />
-        {phase === 'idle' ? t('egg.hatch') : t('egg.hatching')}
-      </button>
+      {revealing ? (
+        <div className="stack center reveal-text" aria-live="polite">
+          <p className="eyebrow">{t('hatch.discovered')}</p>
+          <h1 id="egg-title" className="title">
+            {familyName}
+          </h1>
+          {tier >= 0 && (
+            <span className={`rarity-chip rarity-reveal tier-${tier}`} style={{ color: glow, borderColor: glow }}>
+              {t(`birth.${BIRTH_TIERS[tier] ?? 'common'}` as MessageKey)}
+            </span>
+          )}
+          <p className="hint">{t('hatch.saved')}</p>
+          <button type="button" className="cta" onClick={() => setStep('naming')}>
+            <Icon name="pencil" />
+            {t('name.title')}
+          </button>
+        </div>
+      ) : (
+        <>
+          <h1 id="egg-title" className="title">
+            {parents.length === 2 ? t('egg.offspring', { a: parents[0]?.name ?? '?', b: parents[1]?.name ?? '?' }) : t('egg.title')}
+          </h1>
+          <p className="lede">{t('egg.subtitle')}</p>
+          <p className="hint">{creature.genome.version === 2 ? t('egg.hintGenesis') : t('egg.hint', { family: familyName })}</p>
+          <button type="button" className="cta" onClick={() => setStep('shake')} disabled={step !== 'idle'}>
+            <Icon name="sparkle" />
+            {step === 'idle' ? t('egg.hatch') : t('egg.hatching')}
+          </button>
+        </>
+      )}
 
-      <Dialog open={phase === 'naming'} onClose={() => setPhase('idle')} title={t('name.title')}>
+      <Dialog open={step === 'naming'} onClose={() => setStep('reveal')} title={t('name.title')}>
         <form
           className="form"
           onSubmit={(e) => {
@@ -104,7 +145,7 @@ function EggStage({ creature }: { creature: Creature }): ReactElement {
               className="ghost"
               onClick={() => {
                 setName(suggestName(creature.genome.seed + suggestion));
-                setSuggestion((s) => s + 1);
+                setSuggestion((x) => x + 1);
                 setError(false);
               }}
             >
@@ -146,7 +187,6 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const phenotype = useMemo(() => computePhenotype(creature), [creature]);
   const traits = useMemo(() => traitsOf(creature.genome), [creature.genome]);
   const rarity = useMemo(() => computeRarity(creature), [creature]);
   const evo = evolutionStatus(creature);
@@ -195,7 +235,7 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
 
         <div className="creature-frame">
           <button type="button" className="creature-button" onClick={() => doAction('pet')} aria-label={`${t('action.pet')}: ${creature.name}`}>
-            <CreatureSvg ref={svgRef} phenotype={phenotype} mood={mood} reaction={r.reaction} reactionKey={r.key} title={`${creature.name} — ${familyLabel(t, creature)}, ${stageLabel(t, creature.stage)}`} />
+            <CreatureArt ref={svgRef} creature={creature} mood={mood} reaction={r.reaction} reactionKey={r.key} title={`${creature.name} — ${familyLabel(t, creature)}, ${stageLabel(t, creature.stage)}`} />
           </button>
           {r.xp > 0 && (
             <span key={r.key} className="xp-pop" aria-hidden="true">
