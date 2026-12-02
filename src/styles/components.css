@@ -1227,7 +1227,7 @@ input[type='checkbox'] {
   justify-content: center;
   gap: 18px;
   padding: 24px;
-  background: radial-gradient(circle at 50% 40%, rgb(60 30 130 / 0.95), rgb(4 4 14 / 0.97) 70%);
+  background: radial-gradient(circle at 50% 40%, rgb(60 30 130), rgb(4 4 14) 70%);
   animation: fade-in 0.4s ease-out;
   text-align: center;
 }

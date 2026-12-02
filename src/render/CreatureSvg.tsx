@@ -240,7 +240,12 @@ function Tail({ c, flip }: { c: Ctx; flip: boolean }): ReactElement | null {
   let shape: ReactElement;
   switch (type) {
     case 'curl':
-      shape = <path d={`M-4 0C${fmt(L * 0.6)} ${fmt(L * 0.1)} ${fmt(L * 0.95)} ${fmt(-L * 0.6)} ${fmt(L * 0.55)} ${fmt(-L * 0.85)}C${fmt(L * 0.25)} ${fmt(-L * 1.0)} ${fmt(L * 0.15)} ${fmt(-L * 0.6)} ${fmt(L * 0.42)} ${fmt(-L * 0.55)}`} fill="none" stroke={p.body} strokeWidth={fmt(L * 0.22)} strokeLinecap="round" />;
+      shape = (
+        <>
+          <path d={`M-4 2C${fmt(L * 0.45)} ${fmt(L * 0.12)} ${fmt(L * 0.95)} ${fmt(-L * 0.15)} ${fmt(L * 0.95)} ${fmt(-L * 0.62)}C${fmt(L * 0.95)} ${fmt(-L * 0.98)} ${fmt(L * 0.45)} ${fmt(-L * 1.0)} ${fmt(L * 0.42)} ${fmt(-L * 0.72)}C${fmt(L * 0.4)} ${fmt(-L * 0.5)} ${fmt(L * 0.68)} ${fmt(-L * 0.48)} ${fmt(L * 0.7)} ${fmt(-L * 0.66)}`} fill="none" stroke={p.body} strokeWidth={fmt(L * 0.17)} strokeLinecap="round" />
+          <circle cx={fmt(L * 0.7)} cy={fmt(-L * 0.66)} r={fmt(L * 0.11)} fill={p.secondaryLight} />
+        </>
+      );
       break;
     case 'fluffy':
       shape = (
