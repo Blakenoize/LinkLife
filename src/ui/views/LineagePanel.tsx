@@ -2,8 +2,7 @@ import { useMemo, type ReactElement } from 'react';
 import { familyDef } from '../../core/species';
 import type { AncestorRef, Creature } from '../../core/types';
 import { useI18n, type MessageKey } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt } from '../../render/CreatureArt';
 import { useGame } from '../context';
 import { useGameState } from '../game';
 import { stageLabel } from '../labels';
@@ -115,7 +114,7 @@ export function LineagePanel({ creature }: { creature: Creature }): ReactElement
           {parallels.map((e) => (
             <li key={e.id}>
               <span className="mini-creature" aria-hidden="true">
-                <CreatureSvg phenotype={computePhenotype(e.creature)} mood="content" animated={false} title="" />
+                <CreatureArt creature={e.creature} mood="content" animated={false} title="" />
               </span>
               <span>
                 <strong>{e.creature.name || t('sanctuary.unnamed')}</strong>

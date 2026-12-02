@@ -27,6 +27,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Upload production build (Netlify-ready)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkLife-dist
+          path: dist/
+          retention-days: 30
 
   e2e:
     name: End-to-end tests (Playwright)
@@ -39,8 +45,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
+        env:
+          PW_ALL_BROWSERS: '1'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,15 +1,16 @@
 /** Shown when a creature arrives through a link or file. Never overwrites anything. */
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { FORMAT_VERSION } from '../../codec/binary';
-import { expressTraits } from '../../core/genetics';
+import { traitsOf } from '../../core/traits';
 import { computeRarity } from '../../core/rarity';
 import { moodOf } from '../../core/simulation';
-import { RENDERER_VERSION } from '../../core/version';
+import { rendererFor } from '../../core/version';
 import { useI18n, type MessageKey } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt } from '../../render/CreatureArt';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
+import { playSfx } from '../audio';
+import { useEffect } from 'react';
 import { useGame } from '../context';
 import { useGameState } from '../game';
 import { RARITY_COLORS, eventLabel, familyLabel, rarityLabel, stageLabel } from '../labels';
@@ -19,7 +20,9 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
   const { arrival } = useGameState(game);
   const { t, countryName } = useI18n();
   const decoded = arrival?.status === 'ready' ? arrival.decoded : null;
-  const phenotype = useMemo(() => (decoded ? computePhenotype(decoded.creature) : null), [decoded]);
+  useEffect(() => {
+    if (arrival?.status === 'ready') playSfx('arrive');
+  }, [arrival?.status]);
   if (!arrival) return null;
 
   const close = (): void => {
@@ -66,18 +69,21 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
   return (
     <Dialog open onClose={close} title={t('arrival.title')} className="arrival-sheet">
       <div className="stack center" data-testid="arrival">
-        {phenotype && (
-          <div className="arrival-creature">
-            <CreatureSvg phenotype={phenotype} mood={moodOf(c)} title={c.name || t('egg.title')} />
+        {decoded && (
+          <div className="arrival-creature arrival-portal">
+            <div className="portal-ring" aria-hidden="true" />
+            <CreatureArt creature={c} mood={moodOf(c)} title={c.name || t('egg.title')} />
           </div>
         )}
         <h3 className="title">{c.name || t('egg.title')}</h3>
         <p className="subtitle">
-          {familyLabel(t, c)} · {stageLabel(t, c.stage)} · {t(`personality.${expressTraits(c.genome).personality}` as MessageKey)}
+          {familyLabel(t, c)} · {stageLabel(t, c.stage)} · {t(`personality.${traitsOf(c.genome).personality}` as MessageKey)}
         </p>
-        <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
-          {rarityLabel(t, rarity.tier)}
-        </span>
+        {c.stage > 0 && (
+          <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
+            {rarityLabel(t, rarity.tier)}
+          </span>
+        )}
         <p className="lede">{t('arrival.subtitle', { name: c.name || t('egg.title') })}</p>
         <dl className="facts">
           <div>
@@ -104,7 +110,7 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
           </figure>
         )}
         {arrival.decoded.version < FORMAT_VERSION && <p className="hint">{t('arrival.oldFormat', { version: arrival.decoded.version })}</p>}
-        {arrival.decoded.rendererVersion > RENDERER_VERSION && <p className="hint">{t('arrival.newRenderer')}</p>}
+        {arrival.decoded.rendererVersion > rendererFor(arrival.decoded.creature.genome.version) && <p className="hint">{t('arrival.newRenderer')}</p>}
         <p className="notice">
           <Icon name="info" size={18} />
           {relation.kind === 'parallel'

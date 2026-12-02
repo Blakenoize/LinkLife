@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { hatch } from './helpers';
+import { goTo, hatch, openMenuItem } from './helpers';
 
-test('works offline after the first load', async ({ page, context }) => {
+test('works offline after the first load', async ({ page, context, browserName }) => {
   await page.goto('./');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -9,9 +9,25 @@ test('works offline after the first load', async ({ page, context }) => {
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
+  if (browserName === 'webkit') {
+    // Playwright's WebKit cannot reload a page while emulating offline ("internal error"),
+    // so check that the service worker serves the page and its assets from the cache instead.
+    const served = await page.evaluate(async () => {
+      const html = await fetch('./', { cache: 'no-store' }).then((r) => r.text());
+      const assets = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1] ?? '');
+      const ok = await Promise.all(assets.map((a) => fetch(a).then((r) => r.ok)));
+      return { hasRoot: html.includes('id="root"'), assets: assets.length, ok: ok.every(Boolean) };
+    });
+    expect(served.hasRoot).toBe(true);
+    expect(served.assets).toBeGreaterThan(0);
+    expect(served.ok).toBe(true);
+    await context.setOffline(false);
+    return;
+  }
   await page.reload();
   await expect(page.getByRole('heading', { name: 'A mysterious egg' })).toBeVisible();
   await page.getByRole('button', { name: 'Hatch the egg' }).click();
+  await page.getByRole('button', { name: 'Name your creature' }).click({ timeout: 15000 });
   await page.getByRole('textbox', { name: 'Name' }).fill('Nova');
   await page.getByRole('button', { name: 'Welcome to the world' }).click();
   await expect(page.getByRole('heading', { name: 'Nova', level: 1 })).toBeVisible();
@@ -32,10 +48,10 @@ test('layout fits the viewport without horizontal scrolling', async ({ page }) =
 
 test('language can be switched to German', async ({ page }) => {
   await hatch(page, 'Wort');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await openMenuItem(page, 'Settings');
   await page.getByRole('combobox', { name: 'Language' }).selectOption('de');
   await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
-  await page.getByRole('button', { name: 'Wesen', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Setze meine Reise fort' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Füttern', exact: true })).toBeVisible();
@@ -43,11 +59,11 @@ test('language can be switched to German', async ({ page }) => {
 
 test('sanctuary: new egg, favourite, backup and restore into a fresh browser', async ({ page, browser }) => {
   await hatch(page, 'Saved');
-  await page.getByRole('button', { name: 'Sanctuary' }).click();
+  await goTo(page, 'Sanctuary');
   await page.getByRole('button', { name: 'Mark Saved as favourite' }).click();
   await page.getByRole('button', { name: 'Find a new egg' }).click();
   await expect(page.getByRole('heading', { name: 'A mysterious egg' })).toBeVisible();
-  await page.getByRole('button', { name: 'Sanctuary' }).click();
+  await goTo(page, 'Sanctuary');
   await expect(page.locator('.sanctuary-card')).toHaveCount(2);
 
   const downloadPromise = page.waitForEvent('download');
@@ -59,7 +75,7 @@ test('sanctuary: new egg, favourite, backup and restore into a fresh browser', a
   const other = await browser.newContext();
   const fresh = await other.newPage();
   await fresh.goto('./');
-  await fresh.getByRole('button', { name: 'Sanctuary' }).click();
+  await goTo(fresh, 'Sanctuary');
   await fresh.getByRole('button', { name: 'Import' }).click();
   await fresh.locator('input[type=file]').setInputFiles(file);
   await fresh.getByRole('button', { name: 'Add missing creatures only' }).click();
@@ -70,7 +86,7 @@ test('sanctuary: new egg, favourite, backup and restore into a fresh browser', a
 
 test('releasing a creature asks for confirmation', async ({ page }) => {
   await hatch(page, 'Bye');
-  await page.getByRole('button', { name: 'Sanctuary' }).click();
+  await goTo(page, 'Sanctuary');
   await page.getByRole('button', { name: 'Release: Bye' }).click();
   const dialog = page.getByRole('dialog', { name: 'Release Bye?' });
   await dialog.getByRole('button', { name: 'Keep' }).click();

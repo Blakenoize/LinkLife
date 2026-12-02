@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { useGame } from '../context';
 import { useGameState, type MotionSetting } from '../game';
 import { CountrySelect } from '../sheets/CountrySelect';
+import { soundSupported } from '../audio';
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -60,6 +61,15 @@ export function SettingsView(): ReactElement {
             <option value="full">{t('settings.motion.full')}</option>
           </select>
         </label>
+
+        <div className="field">
+          <span>{t('settings.sound')}</span>
+          <label className="check">
+            <input type="checkbox" checked={settings.sound} onChange={(e) => game.updateSettings({ sound: e.target.checked })} disabled={!soundSupported()} />
+            {t('settings.soundOn')}
+          </label>
+          <small className="hint">{t('settings.soundHelp')}</small>
+        </div>
 
         <fieldset>
           <legend>{t('settings.signature')}</legend>

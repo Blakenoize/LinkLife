@@ -1,10 +1,12 @@
 /** The six creature families and their visual identity constraints. */
 
-export const FAMILY_IDS = ['lunar', 'forest', 'ember', 'ocean', 'crystal', 'void'] as const;
+export const FAMILY_IDS = ['lunar', 'forest', 'ember', 'ocean', 'crystal', 'void', 'cyber', 'divine', 'infernal', 'frost', 'ancient', 'alien'] as const;
+/** Legacy (genome v1) family locus has exactly the first 6 families. Never change. */
+export const LEGACY_FAMILY_COUNT = 6;
 export type FamilyId = (typeof FAMILY_IDS)[number];
 
-export type FamilyMark = 'crescent' | 'sprout' | 'flame' | 'wave' | 'gem' | 'veil';
-export type ParticleKind = 'mote' | 'leaf' | 'ember' | 'bubble' | 'shard' | 'star';
+export type FamilyMark = 'crescent' | 'sprout' | 'flame' | 'wave' | 'gem' | 'veil' | 'antenna' | 'halo' | 'horns' | 'snowflake' | 'plates' | 'antennae';
+export type ParticleKind = 'mote' | 'leaf' | 'ember' | 'bubble' | 'shard' | 'star' | 'spark' | 'feather' | 'ash' | 'snow' | 'spore' | 'glyph';
 
 export interface FamilyDef {
   id: FamilyId;
@@ -95,6 +97,13 @@ export const FAMILIES: readonly FamilyDef[] = [
     particle: 'star',
     affinity: [7, 4],
   },
+  // v1.1 Genesis families (genome v2 only)
+  { id: 'cyber', hue: [185, 215], saturation: [15, 30], lightness: [62, 74], secondaryHue: [175, 200], secondarySaturation: 95, secondaryLightness: 60, mark: 'antenna', particle: 'spark', affinity: [] },
+  { id: 'divine', hue: [38, 52], saturation: [60, 80], lightness: [82, 90], secondaryHue: [195, 215], secondarySaturation: 70, secondaryLightness: 75, mark: 'halo', particle: 'feather', affinity: [5] },
+  { id: 'infernal', hue: [350, 365], saturation: [65, 80], lightness: [28, 38], secondaryHue: [20, 40], secondarySaturation: 100, secondaryLightness: 58, mark: 'horns', particle: 'ash', affinity: [] },
+  { id: 'frost', hue: [185, 210], saturation: [40, 60], lightness: [82, 90], secondaryHue: [200, 230], secondarySaturation: 70, secondaryLightness: 70, mark: 'snowflake', particle: 'snow', affinity: [] },
+  { id: 'ancient', hue: [60, 110], saturation: [28, 40], lightness: [40, 52], secondaryHue: [25, 40], secondarySaturation: 45, secondaryLightness: 58, mark: 'plates', particle: 'spore', affinity: [] },
+  { id: 'alien', hue: [100, 160], saturation: [55, 70], lightness: [55, 66], secondaryHue: [270, 300], secondarySaturation: 80, secondaryLightness: 66, mark: 'antennae', particle: 'glyph', affinity: [] },
 ];
 
 export function familyDef(index: number): FamilyDef {

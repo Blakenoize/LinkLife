@@ -8,3 +8,12 @@ export function useGame(): Game {
   if (!g) throw new Error('GameContext missing');
   return g;
 }
+
+export type View = 'home' | 'sanctuary' | 'codex' | 'lineage' | 'share' | 'profile' | 'achievements' | 'settings';
+
+export const NavContext = createContext<(view: View) => void>(() => undefined);
+
+/** Navigate to another screen. */
+export function useNav(): (view: View) => void {
+  return useContext(NavContext);
+}

@@ -8,10 +8,10 @@
  *    time simply does nothing.
  */
 import { evolve, type EvolutionStatus, evolutionStatus } from './evolution';
-import { expressTraits } from './genetics';
+import { traitsOf } from './traits';
 import { addJourneyEntry, makeEntry, type Signature, EMPTY_SIGNATURE } from './journey';
 import { LIMITS, clamp } from './limits';
-import { MUTATIONS, rollMutation } from './mutation';
+import { MUTATIONS, rollMutation, statFactor } from './mutation';
 import { personalityDef } from './personality';
 import type { ActionId, AspectId, Creature, Stage, Stats } from './types';
 
@@ -65,7 +65,7 @@ export function normalizeStats(stats: Stats): Stats {
 }
 
 function rates(creature: Creature) {
-  const traits = expressTraits(creature.genome);
+  const traits = traitsOf(creature.genome);
   const p = personalityDef(traits.personalityIndex);
   const activity = 0.8 + traits.activity * 0.4;
   return { traits, p, activity };
@@ -89,6 +89,11 @@ export function advanceTime(creature: Creature, now: number, signature: Signatur
   if (totalMinutes <= 0) return { creature, events: [] };
 
   const { p, activity } = rates(creature);
+  // Gameplay mutations (Genesis). All factors are exactly 1 for legacy creatures.
+  const hungerF = statFactor(creature, 'hunger');
+  const sleepF = statFactor(creature, 'sleep');
+  const happyF = statFactor(creature, 'happiness');
+  const energyF = statFactor(creature, 'energy');
   const events: GameEvent[] = [];
   const s = { ...creature.stats };
   let sleeping = creature.sleeping;
@@ -100,7 +105,7 @@ export function advanceTime(creature: Creature, now: number, signature: Signatur
     const t = m * 60;
     const decay = t < NEGLECT_WINDOW;
     if (sleeping) {
-      s.energy += SLEEP_REGEN_PER_MIN;
+      s.energy += SLEEP_REGEN_PER_MIN * sleepF;
       if (decay) s.hunger += 2 / 60;
       if (s.energy >= 100) {
         s.energy = 100;
@@ -108,11 +113,11 @@ export function advanceTime(creature: Creature, now: number, signature: Signatur
         events.push({ type: 'woke' });
       }
     } else if (decay) {
-      s.hunger += (5 * activity) / 60;
-      s.energy -= (3 * p.energyDrain * activity) / 60;
+      s.hunger += ((5 * activity) / 60) * hungerF;
+      s.energy -= ((3 * p.energyDrain * activity) / 60) * energyF;
       let sad = 1.5 * p.happinessDecay;
       if (s.hunger > 75 || s.energy < 10) sad += 3;
-      s.happiness -= sad / 60;
+      s.happiness -= (sad / 60) * happyF;
     }
     if (decay) {
       if (s.hunger >= 85) s.health -= 2 / 60;
@@ -165,6 +170,11 @@ export function tryEvolve(creature: Creature, signature: Signature = EMPTY_SIGNA
     events.push({ type: 'mutated', mutationId: mutation });
   }
   return { creature: next, events };
+}
+
+/** Mutation roll at hatching (genetic predisposition). Genesis creatures only. */
+export function rollMutationOnHatch(creature: Creature): number | null {
+  return creature.genome.version === 2 ? rollMutation(creature, 'hatch') : null;
 }
 
 export function applyMutation(creature: Creature, mutationId: number, signature: Signature = EMPTY_SIGNATURE): Creature {
@@ -240,9 +250,9 @@ export function performAction(
   }
 
   const { traits, p } = rates(creature);
-  const favorite = p.favorite === action;
+  const favorite = traits.favorite === action;
   const effect = BASE_EFFECTS[action];
-  const drain = action === 'play' || action === 'train' ? p.energyDrain : 1;
+  const drain = action === 'play' || action === 'train' ? p.energyDrain * statFactor(creature, 'energy') : 1;
   let happiness = effect.happiness ?? 0;
   if (action === 'play' || action === 'train') happiness += 3 * traits.temperament;
   if (action === 'pet') happiness += 3 * (1 - traits.temperament);
@@ -250,7 +260,7 @@ export function performAction(
   const sleepingPet = creature.sleeping && action === 'pet';
   if (favorite) happiness += 6;
   if (sleepingPet) happiness = 2;
-  const xpGained = sleepingPet ? 0 : Math.round(effect.xp * p.xpGain * (favorite ? 1.5 : 1));
+  const xpGained = sleepingPet ? 0 : Math.round(effect.xp * p.xpGain * (favorite ? 1.5 : 1) * statFactor(creature, 'xp'));
 
   const s = creature.stats;
   creature = {

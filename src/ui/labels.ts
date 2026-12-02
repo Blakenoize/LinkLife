@@ -1,11 +1,11 @@
 /** Small helpers turning core ids into translated labels. */
-import { expressTraits } from '../core/genetics';
+import { traitsOf } from '../core/traits';
 import { MUTATIONS, type RarityTier } from '../core/mutation';
 import { ASPECTS, STAGES, type Creature, type JourneyEventId, type Stage } from '../core/types';
 import type { MessageKey, Translate } from '../i18n';
 
 export const stageLabel = (t: Translate, stage: Stage): string => t(`stage.${STAGES[stage]}` as MessageKey);
-export const familyLabel = (t: Translate, c: Pick<Creature, 'genome'>): string => t(`family.${expressTraits(c.genome).family}` as MessageKey);
+export const familyLabel = (t: Translate, c: Pick<Creature, 'genome'>): string => t(`family.${traitsOf(c.genome).family}` as MessageKey);
 export const rarityLabel = (t: Translate, tier: RarityTier): string => t(`rarity.${tier}` as MessageKey);
 export const mutationLabel = (t: Translate, id: number): string => t(`mutation.${MUTATIONS[id]?.key ?? 'halo'}` as MessageKey);
 export const aspectLabel = (t: Translate, index: number): string => t(`aspect.${ASPECTS[index] ?? 'harmony'}` as MessageKey);

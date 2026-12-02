@@ -2,6 +2,9 @@
  * Evolution: XP thresholds + wellbeing conditions decide *when*,
  * the care given since the last evolution decides *how* (the aspect).
  */
+import { ASPECT_PATH_PULL } from './genesis/catalog';
+import { expressGenesis } from './genesis/genome';
+import { createRng, hashSeed, weightedIndex } from './random';
 import { ACTIONS, ASPECTS, MAX_STAGE, type ActionId, type AspectId, type Counters, type Creature, type Stage } from './types';
 
 /** Total XP required to reach each stage (index = stage). Egg → newborn happens by hatching. */
@@ -73,14 +76,35 @@ export function emptyCounters(): Counters {
 }
 
 /** Applies one evolution step if ready. Returns the new creature, or null when not ready. */
+/** Stage at which a Genesis creature commits to one of its family's three evolution paths. */
+export const PATH_STAGE = 3;
+
+/**
+ * Chooses the evolution path of a Genesis creature: a mix of genetic
+ * predisposition (pathAffinity gene), behaviour (the aspect of this evolution)
+ * and chance. Deterministic for the same timeline state; stored afterwards.
+ */
+export function choosePath(creature: Creature, aspect: AspectId): number {
+  const t = expressGenesis(creature.genome);
+  const weights = [2, 2, 1];
+  weights[t.pathAffinity] = (weights[t.pathAffinity] ?? 0) + 5;
+  const pull = ASPECT_PATH_PULL[aspect];
+  if (pull !== undefined) weights[pull] = (weights[pull] ?? 0) + 4;
+  const rng = createRng(hashSeed(creature.genome.seed, creature.lineage.branchId, creature.eventCounter, 'path'));
+  return weightedIndex(rng, weights);
+}
+
 export function evolve(creature: Creature): { creature: Creature; aspect: AspectId } | null {
   const status = evolutionStatus(creature);
   if (!status.ready || status.nextStage === null) return null;
   const aspect = chooseAspect(creature.periodCounters);
+  const evolutionPath =
+    creature.genome.version === 2 && status.nextStage === PATH_STAGE && creature.evolutionPath < 0 ? choosePath(creature, aspect) : creature.evolutionPath;
   return {
     aspect,
     creature: {
       ...creature,
+      evolutionPath,
       stage: status.nextStage,
       aspects: [...creature.aspects, ASPECTS.indexOf(aspect)],
       periodCounters: emptyCounters(),

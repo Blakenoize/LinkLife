@@ -4,8 +4,7 @@ import { MUTATIONS } from '../../core/mutation';
 import { computeRarity } from '../../core/rarity';
 import { ASPECTS } from '../../core/types';
 import { useI18n, type MessageKey } from '../../i18n';
-import { CreatureSvg } from '../../render/CreatureSvg';
-import { computePhenotype } from '../../render/phenotype';
+import { CreatureArt, creatureGlow } from '../../render/CreatureArt';
 import { renderCreatureCard } from '../../share/card';
 import { downloadBlob, fileSafe } from '../../share/download';
 import { Icon } from '../components/Icon';
@@ -13,6 +12,9 @@ import { useGame } from '../context';
 import { useGameState } from '../game';
 import { RARITY_COLORS, familyLabel, mutationLabel, rarityLabel, stageLabel } from '../labels';
 import { useReducedMotion } from '../motion';
+import { playSfx } from '../audio';
+import { EVOLUTION_PATHS } from '../../core/genesis/catalog';
+import { traitsOf } from '../../core/traits';
 
 export function MomentOverlay(): ReactElement | null {
   const game = useGame();
@@ -28,13 +30,14 @@ export function MomentOverlay(): ReactElement | null {
   const before = useMemo(() => {
     if (!entry || !moment || moment.kind !== 'evolved') return null;
     const c = entry.creature;
-    return computePhenotype({ ...c, stage: moment.from, aspects: c.aspects.slice(0, Math.max(0, moment.from - 1)) });
+    return { ...c, stage: moment.from, aspects: c.aspects.slice(0, Math.max(0, moment.from - 1)), evolutionPath: moment.from >= 3 ? c.evolutionPath : -1 };
   }, [entry, moment]);
-  const after = useMemo(() => (entry ? computePhenotype(entry.creature) : null), [entry]);
+  const after = entry?.creature ?? null;
 
   useEffect(() => {
     setRevealed(false);
     if (!moment) return;
+    playSfx(moment.kind === 'evolved' ? 'evolve' : 'mutate');
     const id = setTimeout(() => setRevealed(true), reduced || moment.kind === 'mutated' ? 50 : 1600);
     return () => clearTimeout(id);
   }, [moment, reduced]);
@@ -65,7 +68,7 @@ export function MomentOverlay(): ReactElement | null {
         lines: moment.kind === 'evolved' ? [t('evo.aspect', { aspect: t(`aspect.${moment.aspect}` as MessageKey), desc: t(`aspectDesc.${moment.aspect}` as MessageKey) })] : [],
         footer: `LINKLIFE · ${t('app.tagline')}`,
       },
-      after.palette.glow,
+      creatureGlow(after),
       c.genome.seed,
     );
     downloadBlob(blob, `${fileSafe(c.name)}-${moment.kind === 'evolved' ? 'evolution' : 'mutation'}.png`);
@@ -77,11 +80,11 @@ export function MomentOverlay(): ReactElement | null {
       <div className="moment-stage">
         {moment.kind === 'evolved' && before && !revealed && (
           <div className="moment-before">
-            <CreatureSvg phenotype={before} mood="happy" title={c.name} />
+            <CreatureArt creature={before} mood="happy" title={c.name} />
           </div>
         )}
         <div className="moment-after">
-          <CreatureSvg ref={svgRef} phenotype={after} mood="happy" reaction={revealed ? 'mutate' : null} title={c.name} />
+          <CreatureArt ref={svgRef} creature={after} mood="happy" reaction={revealed ? 'mutate' : null} title={c.name} />
         </div>
       </div>
       <div className="moment-text" aria-live="assertive">
@@ -93,6 +96,9 @@ export function MomentOverlay(): ReactElement | null {
             {moment.kind === 'evolved' && (
               <>
                 <p className="lede">{t('evo.into', { stage: stageLabel(t, moment.to) })}</p>
+                {moment.to === 3 && c.genome.version === 2 && c.evolutionPath >= 0 && (
+                  <p className="path-reveal">{t('evo.pathChosen', { name: c.name, path: t(`path.${EVOLUTION_PATHS[traitsOf(c.genome).family][c.evolutionPath]}` as MessageKey) })}</p>
+                )}
                 <p className="hint">
                   {t('evo.aspect', { aspect: t(`aspect.${ASPECTS[ASPECTS.indexOf(moment.aspect)] ?? 'harmony'}` as MessageKey), desc: t(`aspectDesc.${moment.aspect}` as MessageKey) })}
                 </p>

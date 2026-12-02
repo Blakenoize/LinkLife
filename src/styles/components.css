@@ -85,10 +85,12 @@
   border-color: rgb(255 122 143 / 0.5);
   color: var(--danger);
 }
-.primary:hover,
-.ghost:hover,
-.cta:hover {
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover,
+  .ghost:hover,
+  .cta:hover {
+    transform: translateY(-1px);
+  }
 }
 .primary:active,
 .ghost:active,

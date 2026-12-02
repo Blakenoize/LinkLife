@@ -1,4 +1,4 @@
-# LINKLIFE Data Format — Protocol v2
+# LINKLIFE Data Format — Protocol v3
 
 This document specifies how a LINKLIFE creature is stored inside a link, in a
 `.linklife` file and in a backup. It is the contract for anyone who wants to
@@ -116,12 +116,28 @@ Journey entry:
 
 There must be **no bytes** between the journey and the CRC.
 
+### Genesis extension (format v3)
+
+Format v3 appends three bytes after the journey (before the CRC):
+
+| Field | Type | Notes |
+|---|---|---|
+| genomeVersion | `u8` | 1 = legacy genome (36 alleles), 2 = Genesis genome (40 alleles) |
+| birthRarity + 1 | `u8` | 0 = none; 1..6 = common..mythic; 7 = origin (rejected while Origin is disabled) |
+| evolutionPath + 1 | `u8` | 0 = none; 1..3 = path index of the family |
+
+`alleleCount` must be 36 for genome v1 and 40 for genome v2. Encoders use the
+smallest version that can represent a creature: legacy creatures without
+Genesis fields are still written as **v2**, so apps older than v1.1 can open
+their links.
+
 ### Version history and migration
 
 | Version | Status | Differences |
 |---|---|---|
 | 1 | read-only | Pre-release draft format used during initial development: no `periodCounters`, no `ancestors`, no journey `message`. |
-| 2 | current | Adds the three fields above. |
+| 2 | current for legacy creatures | Adds the three fields above. |
+| 3 | current for Genesis creatures | Adds the Genesis extension. |
 
 A v1 payload is migrated by filling `periodCounters` with zeros, `ancestors`
 with an empty list and every journey `message` with `""`. Unknown future
@@ -153,6 +169,37 @@ Rendering texts from a creature must always go through text nodes (never
 ---
 
 ## 5. Genome
+
+### Genome v2 (Genesis)
+
+20 loci × 2 alleles, in this order: family (12), body (24), size, palette
+(128), tone, eyeShape (32), eyeColor (32), ears (25 incl. none), horns
+(33 incl. none), wings (25), tail (25), pattern (49), aura (25),
+personality (20), temperament, activity, mutationRate, pathAffinity (3),
+quirk (8), favorite (5). Variant tables: [`src/core/genesis/catalog.ts`](src/core/genesis/catalog.ts).
+
+* Categorical: variant = `byte mod n`; dominance = 4 − tier (rarer = more
+  recessive); ties go to the larger byte.
+* **Compatibility**: if the dominant variant is not allowed for the expressed
+  family, the other allele is used if allowed, else the compatible option at
+  index `(a xor b) mod count`. Rules: [`compatibility()`](src/core/genesis/genome.ts).
+* Numeric: `(a + b) / 510`.
+
+**Random generation.** A new ordinary egg draws `seed = u32` and a birth
+outcome `r ∈ [0, 10^8)` from `crypto.getRandomValues` with rejection sampling
+(words ≥ ⌊2³²/n⌋·n are redrawn). Tier ranges: common [0, 65 000 000),
+uncommon [65 000 000, 90 000 000), rare [90 000 000, 98 000 000), epic
+[98 000 000, 99 800 000), legendary [99 800 000, 99 990 000), mythic
+[99 990 000, 99 999 999), origin {99 999 999} → mythic while disabled.
+Everything else is derived from `(seed, tier)` with **LL-PRNG-2**: four
+`splitmix32(seed, i)` words seed `sfc32`, 12 warm-up outputs are discarded,
+and integers use rejection sampling. Both values are stored immediately.
+
+**DNA fingerprint.** `SHA-256("LLDNA" ‖ 0x01 ‖ genomeVersion ‖ u32le seed ‖
+u8 alleleCount ‖ alleles)`, displayed as `LL·XXXX·XXXX·XXXX`. Not a proof of
+authenticity, not globally unique.
+
+### Genome v1 (legacy)
 
 18 loci, each with two alleles `a`, `b` (bytes). **The locus order is part of
 the format; new loci may only be appended.**
@@ -190,6 +237,9 @@ a point mutation per allele. The full algorithm is
 
 ## 6. Other enumerations
 
+* **Mutations** now number 100; ids 0–14 are the legacy set (the only ones
+  legacy genomes can carry). Genesis creatures follow exclusivity groups
+  (at most one per group) and family restrictions; see `src/core/mutation.ts`.
 * **Aspects** (index): 0 harmony, 1 vigor, 2 zephyr, 3 dream, 4 valor, 5 bond.
 * **Mutations** (index · key · tier · min stage): 0 starlit-eyes U1 · 1 twin-tail U2 ·
   2 crystal-growth R2 · 3 aurora-coat R1 · 4 third-eye R3 · 5 halo E3 ·
@@ -228,7 +278,8 @@ Backup:
   "activeId": "0123456789abcdef",
   "creatures": [ { "payload": "Ag…", "favorite": true } ],
   "achievements": { "first-life": 1800000000 },
-  "settings": { "language": "en", "nickname": "", "country": "" } }
+  "settings": { "language": "en", "nickname": "", "country": "" },
+  "codex": { "seen": { "family:lunar": 1800000000 } } }
 ```
 
 Limits: creature file ≤ 256 KiB, backup ≤ 16 MiB and ≤ 2 000 creatures.

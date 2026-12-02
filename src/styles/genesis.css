@@ -1,0 +1,175 @@
+/* LINKLIFE v1.1 Genesis — renderer v2 motion, habitats, hatching, codex. */
+
+/* ---------- renderer v2 motion (transform/opacity only) ---------- */
+.ll-animated .g2-blink { transform-origin: 50% 50%; animation: ll-blink var(--blink, 4.5s) infinite; }
+.ll-animated .g2-wing { transform-box: view-box; transform-origin: 0 0; animation: ll-flap calc(var(--breathe, 3.6s) * 0.55) ease-in-out infinite; }
+.ll-animated .g2-tail { transform-box: view-box; transform-origin: 0 0; animation: ll-wag calc(var(--breathe, 3.6s) * 0.8) ease-in-out infinite; }
+.ll-animated .g2-ear { transform-box: view-box; transform-origin: 0 0; animation: g2-ear 5.5s ease-in-out infinite; }
+.ll-animated .g2-ear-r { animation-delay: 0.4s; }
+.ll-animated .g2-arm-l { transform-origin: 100% 0; animation: g2-arm 3.2s ease-in-out infinite; }
+.ll-animated .g2-arm-r { transform-origin: 0 0; animation: g2-arm 3.2s ease-in-out infinite reverse; }
+.ll-animated .g2-head { transform-origin: 50% 100%; animation: g2-head calc(var(--breathe, 3.6s) * 1.3) ease-in-out infinite; }
+.ll-animated .g2-led { animation: g2-led 1.8s steps(2, end) infinite; }
+.ll-animated .g2-pulse { transform-origin: 50% 50%; animation: ll-pulse 2.8s ease-in-out infinite; }
+.ll-animated .g2-twinkle { transform-origin: 50% 50%; animation: ll-twinkle 3s ease-in-out infinite; }
+.ll-animated .g2-flicker { transform-origin: 50% 100%; animation: ll-flicker 0.8s ease-in-out infinite alternate; }
+.ll-animated .g2-sway { transform-origin: 50% 0; animation: g2-sway 3.6s ease-in-out infinite; }
+.ll-animated .g2-bob { animation: ll-bob 3.4s ease-in-out infinite; }
+.ll-animated .g2-spin { transform-origin: 50% 50%; animation: ll-spin 26s linear infinite; }
+.ll-animated .g2-spin-slow { transform-origin: 50% 50%; animation: ll-spin 60s linear infinite; }
+.ll-animated .g2-dash { animation: g2-dash 6s linear infinite; }
+.ll-animated .g2-drift { animation: g2-drift 9s ease-in-out infinite alternate; }
+.ll-animated .g2-echo { animation: ll-echo 6s ease-in-out infinite; }
+.ll-animated .g2-prism { animation: ll-prism 5s ease-in-out infinite; }
+.ll-animated .g2-scan { animation: g2-scan 2.4s linear infinite; }
+.ll-animated .g2-smoke { animation: g2-smoke 4s ease-out infinite; }
+.ll-animated .g2-fin { transform-origin: 0 0; animation: g2-sway 2.6s ease-in-out infinite; }
+.ll-animated .g2-particle { transform-origin: 50% 50%; animation: ll-particle 5s ease-in-out infinite; }
+.ll-animated .g2-zzz path { animation: ll-zzz 2.4s ease-out infinite; }
+.g2-tear { animation: ll-tear 2.6s ease-in infinite; }
+.g2-chomp { transform-origin: 50% 50%; animation: ll-chomp 0.25s ease-in-out 4 alternate; }
+
+/* Family character: each family moves differently. */
+.ll-animated.g2-fam-lunar .g2-body-float,
+.ll-animated.g2-fam-void .g2-body-float,
+.ll-animated.g2-fam-divine .g2-body-float { animation-name: g2-hover; animation-duration: calc(var(--float-dur, 5s) * 1.3); }
+.ll-animated.g2-fam-ocean .g2-body-float { animation-name: g2-swim; }
+.ll-animated.g2-fam-crystal .g2-body-float { animation-name: g2-hover; }
+.ll-animated.g2-fam-void .ll-breathe { animation-name: g2-phase; }
+.ll-animated.g2-fam-ember .ll-breathe { animation-name: g2-flare; animation-duration: calc(var(--breathe, 3.6s) * 0.7); }
+.ll-animated.g2-fam-cyber .ll-breathe { animation-name: g2-hum; animation-duration: 0.9s; }
+.ll-animated.g2-fam-frost .ll-breathe { animation-name: g2-shiver; animation-duration: 5.5s; }
+.ll-animated.g2-fam-ancient .ll-breathe { animation-duration: calc(var(--breathe, 3.6s) * 1.6); }
+.ll-animated.g2-fam-infernal .ll-breathe { animation-name: g2-heavy; }
+.ll-animated.g2-fam-alien .g2-head { animation-name: g2-alien-head; }
+.ll-animated.g2-fam-forest .g2-body-float { animation-name: g2-sway-body; animation-duration: 6s; }
+
+/* Personality quirks: an occasional signature move. */
+.ll-animated.g2-quirk-spin .g2-body-float { animation: g2-quirk-spin 14s ease-in-out infinite; }
+.ll-animated.g2-quirk-tilt .g2-head,
+.ll-animated.g2-quirk-tilt.g2-floating .ll-breathe { animation: g2-quirk-tilt 9s ease-in-out infinite; transform-origin: 50% 100%; }
+.ll-animated.g2-quirk-hop .g2-body-float { animation: g2-quirk-hop 8s ease-in-out infinite; }
+.ll-animated.g2-quirk-wiggle .g2-tail { animation-duration: 0.6s; }
+.ll-animated.g2-quirk-sway .g2-body-float { animation: g2-sway-body 4s ease-in-out infinite; }
+.ll-animated.g2-quirk-nod .g2-head { animation: g2-quirk-nod 6s ease-in-out infinite; }
+.ll-animated.g2-quirk-sparkle .g2-particle { animation-duration: 2.6s; }
+
+.ll-mood-sleeping .g2-wing, .ll-mood-sleeping .g2-tail, .ll-mood-sleeping .g2-arm-l, .ll-mood-sleeping .g2-arm-r, .ll-mood-sleeping .g2-head { animation-play-state: paused; }
+
+/* Codex silhouettes */
+.g2-silhouette * { fill: #1c1938 !important; stroke: #1c1938 !important; }
+.g2-silhouette .g2-particles, .g2-silhouette .ll-shadow { display: none; }
+.g2-silhouette { opacity: 0.85; }
+
+@keyframes g2-ear { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-10deg); } 96% { transform: rotate(4deg); } }
+@keyframes g2-arm { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
+@keyframes g2-head { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-1px) rotate(-1.5deg); } }
+@keyframes g2-led { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes g2-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes g2-dash { to { stroke-dashoffset: -60; } }
+@keyframes g2-drift { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@keyframes g2-scan { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+@keyframes g2-smoke { 0% { opacity: 0; transform: translateY(4px) scale(0.8); } 40% { opacity: 0.35; } 100% { opacity: 0; transform: translateY(-18px) scale(1.3); } }
+@keyframes g2-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--float, 4px) * -2)); } }
+@keyframes g2-swim { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(3px, -3px) rotate(2deg); } 75% { transform: translate(-3px, -2px) rotate(-2deg); } }
+@keyframes g2-phase { 0%, 100% { opacity: 1; transform: scale(1, 1); } 50% { opacity: 0.82; transform: scale(1.02, 0.98); } }
+@keyframes g2-flare { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.97, 1.04); } }
+@keyframes g2-hum { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.6px); } }
+@keyframes g2-shiver { 0%, 90%, 100% { transform: translateX(0); } 92% { transform: translateX(-1px); } 94% { transform: translateX(1px); } 96% { transform: translateX(-1px); } }
+@keyframes g2-heavy { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+@keyframes g2-alien-head { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } }
+@keyframes g2-sway-body { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes g2-quirk-spin { 0%, 90%, 100% { transform: rotateY(0); } 95% { transform: scaleX(-1); } }
+@keyframes g2-quirk-tilt { 0%, 80%, 100% { transform: rotate(0); } 85%, 93% { transform: rotate(-9deg); } }
+@keyframes g2-quirk-hop { 0%, 82%, 100% { transform: translateY(0); } 86% { transform: translateY(-14px); } 90% { transform: translateY(0); } 93% { transform: translateY(-6px); } }
+@keyframes g2-quirk-nod { 0%, 80%, 100% { transform: rotate(0); } 84%, 92% { transform: rotate(6deg); } 88% { transform: rotate(-2deg); } }
+
+/* ---------- Genesis egg & hatching ---------- */
+.g2-egg .g2-egg-body { transform-origin: 50% 92%; transform-box: fill-box; }
+.g2-egg-idle .g2-egg-body { animation: ll-wobble 4.5s ease-in-out infinite; }
+.g2-egg-shake .g2-egg-body { animation: ll-hatch 0.28s ease-in-out infinite; }
+.g2-egg-crack .g2-egg-body { animation: ll-hatch 0.16s ease-in-out infinite; }
+.g2-egg-crack { stroke-dasharray: 140; stroke-dashoffset: 140; opacity: 0; }
+.g2-egg-crack .g2-egg-crack, .g2-egg-burst .g2-egg-crack { opacity: 1; animation: ll-draw 1s ease-out forwards; filter: drop-shadow(0 0 3px var(--hatch-glow, #fff)); }
+.g2-egg-crack .g2-egg-crack2 { animation-delay: 0.4s; }
+.g2-egg-glow { opacity: 0.35; transform-origin: 50% 50%; transform-box: fill-box; }
+.g2-egg-crack .g2-egg-glow { animation: ll-pulse 0.6s ease-in-out infinite; opacity: 0.9; }
+.g2-egg-piece, .g2-egg-spark { opacity: 0; }
+.g2-egg-burst .g2-egg-body { animation: g2-egg-pop 0.9s ease-in forwards; }
+.g2-egg-burst .g2-egg-glow { animation: g2-egg-flash 0.9s ease-out forwards; }
+.g2-egg-burst .g2-egg-piece { animation: g2-piece 0.9s ease-out forwards; }
+.g2-egg-burst .g2-egg-spark { animation: g2-piece 0.9s ease-out forwards; }
+@keyframes g2-egg-pop { 0% { transform: scale(1); opacity: 1; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(0.6); opacity: 0; } }
+@keyframes g2-egg-flash { 0% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.6); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes g2-piece { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 180deg)); } }
+
+.creature-frame > .hatch-reveal { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; animation: evo-after 0.9s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.hatch-burst {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, var(--hatch-glow, #fff) 0%, transparent 60%);
+  opacity: 0.45; animation: g2-egg-flash 1.4s ease-out;
+}
+.hatch-tier-3 .hatch-burst, .hatch-tier-4 .hatch-burst, .hatch-tier-5 .hatch-burst, .hatch-tier-6 .hatch-burst {
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--hatch-glow) 45%, transparent) 0deg 8deg, transparent 8deg 22deg), radial-gradient(circle, var(--hatch-glow) 0%, transparent 60%);
+  animation: ll-spin 18s linear infinite;
+}
+.eyebrow { font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+.rarity-reveal { animation: g2-reveal 1s cubic-bezier(0.2, 1.4, 0.4, 1) both 0.3s; box-shadow: 0 0 22px currentColor; }
+@keyframes g2-reveal { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+.reveal-text { gap: 10px; }
+
+/* ---------- habitats ---------- */
+.creature-frame.with-habitat { margin: 0 auto 6px; border-radius: 32px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line), var(--shadow); }
+.creature-frame.with-habitat::before { display: none; }
+.habitat { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.with-habitat .creature-button { position: relative; z-index: 1; }
+.habitat-sad { filter: saturate(0.55) brightness(0.9); }
+.habitat-happy { filter: saturate(1.1); }
+.ll-animated .hb-twinkle, .habitat .hb-twinkle { animation: ll-twinkle 4s ease-in-out infinite; }
+.habitat .hb-fall { animation: hb-fall 8s linear infinite; }
+.habitat .hb-rise { animation: hb-rise 9s linear infinite; }
+.habitat .hb-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: g2-sway 6s ease-in-out infinite; }
+.habitat .hb-glow { animation: g2-led 3s ease-in-out infinite; }
+.habitat .hb-blink { animation: g2-led 4s steps(2, end) infinite; }
+.habitat .hb-bob { animation: ll-bob 6s ease-in-out infinite; }
+.habitat .hb-drift { animation: g2-drift 14s ease-in-out infinite alternate; }
+.habitat .hb-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: ll-spin 80s linear infinite; }
+@keyframes hb-fall { from { transform: translateY(0); } to { transform: translateY(600px); } }
+@keyframes hb-rise { from { transform: translateY(0); } to { transform: translateY(-600px); } }
+[data-perf='lite'] .habitat .hb-weather, [data-motion='reduced'] .habitat .hb-weather { display: none; }
+
+/* ---------- arrival portal ---------- */
+.arrival-portal { position: relative; }
+.portal-ring {
+  position: absolute; inset: 6%; border-radius: 50%;
+  background: conic-gradient(from 0deg, #7c4dff, #52e2ff, #ff6fc8, #7c4dff);
+  mask: radial-gradient(circle, transparent 58%, #000 60%, #000 64%, transparent 66%);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%, #000 64%, transparent 66%);
+  animation: ll-spin 6s linear infinite, portal-open 1.2s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.arrival-portal .ll-creature { animation: evo-after 1.1s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both; }
+@keyframes portal-open { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.path-reveal { color: var(--gold); font-weight: 600; }
+
+/* ---------- codex ---------- */
+.codex-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; margin-bottom: 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); scrollbar-width: none; }
+.codex-tabs .tab { flex: none; padding: 6px 14px; flex-direction: column; gap: 0; min-height: 48px; }
+.codex-tabs .tab small { font-size: 0.7rem; color: var(--ink-faint); }
+.grow { flex: 1; min-width: 160px; }
+.codex-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.codex-entry { border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.codex-entry.is-found { border-color: var(--line-strong); background: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.02)); }
+.codex-button { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 10px 8px 12px; background: none; border: 0; text-align: center; cursor: pointer; color: var(--ink); }
+.codex-art { width: 110px; height: 110px; }
+.codex-name { font-weight: 700; }
+.codex-sub { font-size: 0.75rem; color: var(--ink-faint); }
+.codex-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.codex-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-s); background: var(--surface); border: 1px solid var(--line); }
+.codex-row > span:last-child { display: flex; flex-direction: column; }
+.codex-row small { color: var(--ink-faint); }
+.codex-row.is-unknown { opacity: 0.6; }
+.codex-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); flex: none; }
+.codex-profile { display: flex; flex-direction: column; gap: 8px; }
+.codex-habitat { position: relative; aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden; }
+.codex-habitat-creature { position: absolute; inset: 8% 18% 0; }
+.offscreen { position: absolute; left: -9999px; top: 0; width: 400px; height: 300px; overflow: hidden; }

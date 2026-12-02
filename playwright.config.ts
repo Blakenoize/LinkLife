@@ -16,6 +16,13 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Firefox and WebKit run where their browsers are installed (CI sets PW_ALL_BROWSERS=1).
+    ...(process.env.PW_ALL_BROWSERS
+      ? [
+          { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+          { name: 'webkit-iphone', use: { ...devices['iPhone 13'] } },
+        ]
+      : []),
   ],
   webServer: {
     // Tests run against the production build (service worker, CSP, relative paths).

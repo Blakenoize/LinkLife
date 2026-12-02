@@ -1,5 +1,10 @@
 /** English (source language). Every visible string lives here. */
+import { enGenesis } from './en-genesis';
+import { enOverlay } from './en-overlay';
+
 export const en = {
+  ...enGenesis,
+  ...enOverlay,
   'app.name': 'LINKLIFE',
   'app.tagline': 'The creature that lives in a link.',
   'app.loading': 'Waking up…',

@@ -28,6 +28,15 @@ the codec, storage or the service worker.
 * Treat every link, file and stored record as untrusted. Never use `eval`,
   `new Function`, `innerHTML` or `dangerouslySetInnerHTML` with creature data.
 * `src/core` and `src/codec` must not import React or UI code.
+* Renderer v1 (`src/render/CreatureSvg.tsx`, `src/render/phenotype.ts`) and the
+  legacy genome (`src/core/genetics.ts`) are **frozen**: the golden tests in
+  `tests/unit/legacy-compat.test.ts` must keep passing unchanged. Never edit
+  `tests/fixtures/legacy-v1_0.json`.
+* Randomness for new eggs: `crypto.getRandomValues` + rejection sampling only.
+  Derived traits: LL-PRNG-2 (`src/core/genesis/rng.ts`). Never change it for
+  existing genome versions.
+* Origin and LifeCoins stay disabled until an official update ships their
+  content. Never fake discoveries, global counts or scarcity.
 * Never reorder loci, enum lists, mutation ids or journey events — append only.
   Binary layout changes need a new `FORMAT_VERSION` plus migration and tests.
   Visual changes for the same DNA need a new `RENDERER_VERSION`.
