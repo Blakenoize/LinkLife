@@ -1,5 +1,10 @@
 /** "Continue my journey": sign the journey, create the link, share it. */
-import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { dnaFingerprint, shortFingerprint } from '../../core/fingerprint';
+import { traitsOf } from '../../core/traits';
+import { Habitat } from '../../render/Habitat';
+import { renderStoryCard } from '../../share/card';
+import { clipSupport, recordClip } from '../../share/clip';
 import { CodecError } from '../../codec/errors';
 import { FILE_EXTENSION, FILE_MIME, exportCreatureFile } from '../../codec/file';
 import { buildLink, encodeLinkPayload } from '../../codec/link';
@@ -43,6 +48,20 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
   const [copied, setCopied] = useState<'link' | 'caption' | 'failed' | null>(null);
   const [error, setError] = useState('');
   const svgRef = useRef<SVGSVGElement>(null);
+  const habitatRef = useRef<HTMLDivElement>(null);
+  const [fingerprint, setFingerprint] = useState('');
+  const [clipBusy, setClipBusy] = useState(false);
+  const [clipError, setClipError] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void dnaFingerprint(creature.genome)
+      .then((fp) => alive && setFingerprint(shortFingerprint(fp)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [creature.genome]);
+  const website = t('share.website');
 
   const subject = ready?.creature ?? creature;
   const caption = useMemo(() => shareCaption(subject, t), [subject, t]);
@@ -82,11 +101,50 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
         badgeColor: RARITY_COLORS[rarity.tier],
         lines: [caption],
         footer: `LINKLIFE · ${t('app.tagline')}`,
+        fingerprint,
+        website,
       },
       creatureGlow(ready.creature),
       ready.creature.genome.seed,
     );
   };
+
+  const saveStory = async (): Promise<void> => {
+    if (!svgRef.current || !ready) return;
+    const rarity = computeRarity(ready.creature);
+    const blob = await renderStoryCard(
+      svgRef.current,
+      habitatRef.current?.querySelector('svg') ?? null,
+      {
+        title: ready.creature.name,
+        subtitle: `${familyLabel(t, ready.creature)} · ${stageLabel(t, ready.creature.stage)}`,
+        badge: rarityLabel(t, rarity.tier),
+        badgeColor: RARITY_COLORS[rarity.tier],
+        lines: [caption],
+        footer: `LINKLIFE · ${t('app.tagline')}`,
+        fingerprint,
+        website,
+      },
+      creatureGlow(ready.creature),
+      ready.creature.genome.seed,
+    );
+    downloadBlob(blob, `${fileSafe(ready.creature.name)}-story.png`);
+  };
+
+  const saveClip = async (): Promise<void> => {
+    if (!svgRef.current || !ready) return;
+    setClipBusy(true);
+    setClipError(false);
+    try {
+      const { blob, ext } = await recordClip(svgRef.current, habitatRef.current?.querySelector('svg') ?? null, ready.creature.name, website);
+      downloadBlob(blob, `${fileSafe(ready.creature.name)}-linklife.${ext}`);
+    } catch {
+      setClipError(true);
+    } finally {
+      setClipBusy(false);
+    }
+  };
+  const canClip = clipSupport() !== null;
 
   const saveCard = async (): Promise<void> => {
     const blob = await cardBlob();
@@ -128,6 +186,9 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
 
   return (
     <Dialog open onClose={onClose} title={t('share.title')} className="share-sheet">
+      <div ref={habitatRef} className="offscreen" aria-hidden="true">
+        <Habitat family={traitsOf(creature.genome).family} hour={new Date().getHours()} sleeping={false} sad={false} happy />
+      </div>
       <div className="share-preview">
         <div className="share-creature">
           <CreatureArt ref={svgRef} creature={subject} mood="happy" title={subject.name} />
@@ -243,12 +304,23 @@ export function ShareSheet({ creature, onClose }: { creature: Creature; onClose:
                 {t('share.shareCard')}
               </button>
             )}
+            <button type="button" className="ghost" onClick={() => void saveStory()}>
+              <Icon name="image" size={18} />
+              {t('share.story')}
+            </button>
+            {canClip && (
+              <button type="button" className="ghost" onClick={() => void saveClip()} disabled={clipBusy}>
+                <Icon name="sparkle" size={18} />
+                {clipBusy ? t('share.clipWorking') : t('share.clip')}
+              </button>
+            )}
             <button type="button" className="ghost" onClick={() => void saveFile()}>
               <Icon name="download" size={18} />
               {t('share.file')}
             </button>
           </div>
 
+          {clipError && <p className="field-error">{t('share.clipUnsupported')}</p>}
           <div className="caption">
             <span className="caption-label">{t('share.text')}</span>
             <p>{caption}</p>

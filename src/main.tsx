@@ -6,6 +6,7 @@ import { registerServiceWorker } from './pwa';
 import './styles/base.css';
 import './styles/creature.css';
 import './styles/components.css';
+import './styles/genesis.css';
 
 const game = new Game();
 void game.init();

@@ -35,11 +35,11 @@ export function BackFeatures({ c }: { c: Ctx }): ReactElement {
             className="g2-sway"
             style={{ animationDelay: `${k * 0.4}s` }}
             d={`M${f(t.cx + k * t.rx * 0.45)} ${f(t.cy + t.ry * 0.7)}q${f(k * 6)} ${f(R * 0.5)} ${f(-k * 3)} ${f(R * (has('p:long-wisps') ? 1.2 : 0.75))}`}
-            stroke={colors.bodyDeep}
-            strokeWidth={f(R * 0.12)}
+            stroke={colors.accent}
+            strokeWidth={f(R * 0.05)}
             strokeLinecap="round"
             fill="none"
-            opacity="0.55"
+            opacity="0.35"
           />
         ))}
       {has('p:tendrils') &&

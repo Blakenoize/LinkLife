@@ -10,15 +10,18 @@ import { applyMotion } from './motion';
 import { ArrivalSheet } from './sheets/ArrivalSheet';
 import { MomentOverlay } from './sheets/MomentOverlay';
 import { AchievementsView } from './views/AchievementsView';
+import { CodexView } from './views/CodexView';
+import { setSoundEnabled } from './audio';
 import { HomeView } from './views/HomeView';
 import { SanctuaryView } from './views/SanctuaryView';
 import { SettingsView } from './views/SettingsView';
 
-type View = 'creature' | 'sanctuary' | 'achievements' | 'settings';
+type View = 'creature' | 'sanctuary' | 'codex' | 'achievements' | 'settings';
 
-const NAV: ReadonlyArray<{ id: View; icon: IconName; key: 'nav.creature' | 'nav.sanctuary' | 'nav.achievements' | 'nav.settings' }> = [
+const NAV: ReadonlyArray<{ id: View; icon: IconName; key: 'nav.creature' | 'nav.sanctuary' | 'nav.codex' | 'nav.achievements' | 'nav.settings' }> = [
   { id: 'creature', icon: 'home', key: 'nav.creature' },
   { id: 'sanctuary', icon: 'sanctuary', key: 'nav.sanctuary' },
+  { id: 'codex', icon: 'book', key: 'nav.codex' },
   { id: 'achievements', icon: 'trophy', key: 'nav.achievements' },
   { id: 'settings', icon: 'settings', key: 'nav.settings' },
 ];
@@ -75,6 +78,10 @@ function Shell(): ReactElement {
   }, [state.ready, game]);
 
   useEffect(() => {
+    setSoundEnabled(state.settings.sound);
+  }, [state.settings.sound]);
+
+  useEffect(() => {
     applyMotion(state.settings.motion);
     const mq = matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = (): void => applyMotion(state.settings.motion);
@@ -119,6 +126,8 @@ function Shell(): ReactElement {
           <HomeView />
         ) : view === 'sanctuary' ? (
           <SanctuaryView onOpen={() => go('creature')} />
+        ) : view === 'codex' ? (
+          <CodexView />
         ) : view === 'achievements' ? (
           <AchievementsView />
         ) : (

@@ -11,6 +11,10 @@ export interface CardText {
   badgeColor?: string;
   lines?: string[];
   footer: string;
+  /** Short DNA fingerprint, e.g. "LL·3F9A·0C21·B77E". */
+  fingerprint?: string;
+  /** Official website shown on the card. */
+  website?: string;
 }
 
 export interface JourneyRow {
@@ -22,10 +26,10 @@ export interface JourneyRow {
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const W = 1080;
 
-async function svgToImage(svg: SVGSVGElement, size: number): Promise<HTMLImageElement> {
+export async function svgToImage(svg: SVGSVGElement, size: number, height?: number): Promise<HTMLImageElement> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute('width', String(size));
-  clone.setAttribute('height', String(size));
+  clone.setAttribute('height', String(height ?? size));
   clone.removeAttribute('class');
   clone.removeAttribute('style');
   const xml = new XMLSerializer().serializeToString(clone);
@@ -139,9 +143,74 @@ export async function renderCreatureCard(svg: SVGSVGElement, text: CardText, acc
       y += 44;
     }
   }
+  footerLines(ctx, text, H);
+  return toBlob(canvas);
+}
+
+function footerLines(ctx: CanvasRenderingContext2D, text: CardText, H: number): void {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  if (text.fingerprint) {
+    ctx.font = `500 26px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.fillStyle = 'rgba(126,240,255,0.75)';
+    ctx.fillText(text.fingerprint, W / 2, H - 132);
+  }
   ctx.font = `600 28px ${FONT}`;
-  ctx.fillStyle = 'rgba(190,175,255,0.7)';
-  ctx.fillText(text.footer, W / 2, H - 56);
+  ctx.fillStyle = 'rgba(190,175,255,0.75)';
+  ctx.fillText(text.footer, W / 2, H - 88);
+  if (text.website) {
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text.website, W / 2, H - 48);
+  }
+}
+
+/** Vertical social story card, 1080×1920, with the creature in its habitat. */
+export async function renderStoryCard(svg: SVGSVGElement, habitat: SVGSVGElement | null, text: CardText, accent: string, seed: number): Promise<Blob> {
+  const H = 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  background(ctx, H, accent, seed);
+  if (habitat) {
+    const hab = await svgToImage(habitat, 1080, 1300);
+    ctx.drawImage(hab, 0, 160, 1080, 1300);
+    const fade = ctx.createLinearGradient(0, 160, 0, 1460);
+    fade.addColorStop(0, 'rgba(7,8,22,1)');
+    fade.addColorStop(0.12, 'rgba(7,8,22,0)');
+    fade.addColorStop(0.8, 'rgba(7,8,22,0)');
+    fade.addColorStop(1, 'rgba(14,12,43,1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 160, 1080, 1300);
+  }
+  const img = await svgToImage(svg, 960);
+  ctx.drawImage(img, 60, 420, 960, 960);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(225,222,255,0.85)';
+  ctx.font = `800 44px ${FONT}`;
+  ctx.fillText('LINKLIFE', W / 2, 120);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `700 96px ${FONT}`;
+  ctx.fillText(text.title, W / 2, 1520);
+  ctx.font = `400 40px ${FONT}`;
+  ctx.fillStyle = 'rgba(225,222,255,0.85)';
+  ctx.fillText(text.subtitle, W / 2, 1585);
+  let y = 1625;
+  if (text.badge) {
+    pill(ctx, text.badge, W / 2, y, text.badgeColor ?? '#c9b8ff');
+    y += 92;
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `400 32px ${FONT}`;
+  ctx.fillStyle = 'rgba(225,222,255,0.75)';
+  for (const raw of (text.lines ?? []).slice(0, 1)) for (const line of wrap(ctx, raw, 900).slice(0, 2)) {
+    ctx.fillText(line, W / 2, y + 20);
+    y += 42;
+  }
+  footerLines(ctx, text, H);
   return toBlob(canvas);
 }
 

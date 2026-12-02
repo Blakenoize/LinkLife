@@ -38,6 +38,20 @@ the device is when the player deliberately shares a link or a file.
 | `src/core/lineage.ts` | Snapshots, adoption, parallel timelines | no |
 | `src/core/breeding.ts` | Recombination, inheritance | no |
 | `src/core/achievements.ts` | Local achievement rules | no |
+| `src/core/genesis/rng.ts` | LL-PRNG-2, rejection sampling, crypto draws | no |
+| `src/core/genesis/rarity.ts` | Birth rarity over 10⁸ outcomes | no |
+| `src/core/genesis/catalog.ts` | Genesis variant tables, compatibility, evolution paths | no |
+| `src/core/genesis/genome.ts` | Genome v2: expression, generation, genetic points | no |
+| `src/core/genesis/upgrade.ts` | Legacy → Genesis allele translation (breeding only) | no |
+| `src/core/genesis/origin.ts` | Reserved Origin ids (disabled) | no |
+| `src/core/traits.ts` | Version-independent trait view used by the rules | no |
+| `src/core/fingerprint.ts` | SHA-256 DNA fingerprint | no |
+| `src/core/codex.ts` | Local Discovery Codex state | no |
+| `src/economy/lifecoins.ts` | Future local reward ledger (disabled) | no |
+| `src/render/v2/*` | Renderer v2: body plans, look, bodies, faces, parts, features, eggs | yes (drawing) |
+| `src/render/CreatureArt.tsx` | Picks renderer v1 or v2 for any creature | yes |
+| `src/render/Habitat.tsx` | 12 habitat scenes with day/night and weather | yes |
+| `src/ui/audio.ts` | Optional Web Audio effects and ambience | no |
 | `src/codec/*` | Base64url, CRC-32, varints, deflate, binary format, validation, links, files | no |
 | `src/storage/db.ts` | IndexedDB persistence with in-memory fallback | no |
 | `src/render/phenotype.ts` | DNA + stage + mutations + aspects → visual parameters | no |
@@ -72,6 +86,12 @@ backup.
 to the device clock. Neglect only worsens stats for 24 h, health has a floor,
 and a clock that goes backwards is ignored. Values are clearly labelled as
 unverified.
+
+**Two renderers, both forever.** Genome v1 creatures are drawn by the frozen
+renderer v1 (`src/render/CreatureSvg.tsx` + `phenotype.ts`); golden tests in
+`tests/unit/legacy-compat.test.ts` prove their SVG is byte-identical to
+v1.0. Genome v2 creatures are drawn by renderer v2 (`src/render/v2`).
+`CreatureArt` chooses.
 
 **Rendering is derived.** `computePhenotype` is the single source of the
 creature's look. The SVG component only draws the phenotype; colours are SVG

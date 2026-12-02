@@ -12,6 +12,7 @@ test('works offline after the first load', async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole('heading', { name: 'A mysterious egg' })).toBeVisible();
   await page.getByRole('button', { name: 'Hatch the egg' }).click();
+  await page.getByRole('button', { name: 'Name your creature' }).click({ timeout: 15000 });
   await page.getByRole('textbox', { name: 'Name' }).fill('Nova');
   await page.getByRole('button', { name: 'Welcome to the world' }).click();
   await expect(page.getByRole('heading', { name: 'Nova', level: 1 })).toBeVisible();

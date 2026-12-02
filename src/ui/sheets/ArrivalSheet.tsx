@@ -9,6 +9,8 @@ import { useI18n, type MessageKey } from '../../i18n';
 import { CreatureArt } from '../../render/CreatureArt';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
+import { playSfx } from '../audio';
+import { useEffect } from 'react';
 import { useGame } from '../context';
 import { useGameState } from '../game';
 import { RARITY_COLORS, eventLabel, familyLabel, rarityLabel, stageLabel } from '../labels';
@@ -18,6 +20,9 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
   const { arrival } = useGameState(game);
   const { t, countryName } = useI18n();
   const decoded = arrival?.status === 'ready' ? arrival.decoded : null;
+  useEffect(() => {
+    if (arrival?.status === 'ready') playSfx('arrive');
+  }, [arrival?.status]);
   if (!arrival) return null;
 
   const close = (): void => {
@@ -65,7 +70,8 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
     <Dialog open onClose={close} title={t('arrival.title')} className="arrival-sheet">
       <div className="stack center" data-testid="arrival">
         {decoded && (
-          <div className="arrival-creature">
+          <div className="arrival-creature arrival-portal">
+            <div className="portal-ring" aria-hidden="true" />
             <CreatureArt creature={c} mood={moodOf(c)} title={c.name || t('egg.title')} />
           </div>
         )}
@@ -73,9 +79,11 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
         <p className="subtitle">
           {familyLabel(t, c)} · {stageLabel(t, c.stage)} · {t(`personality.${traitsOf(c.genome).personality}` as MessageKey)}
         </p>
-        <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
-          {rarityLabel(t, rarity.tier)}
-        </span>
+        {c.stage > 0 && (
+          <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
+            {rarityLabel(t, rarity.tier)}
+          </span>
+        )}
         <p className="lede">{t('arrival.subtitle', { name: c.name || t('egg.title') })}</p>
         <dl className="facts">
           <div>

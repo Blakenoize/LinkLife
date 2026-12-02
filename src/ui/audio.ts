@@ -113,3 +113,8 @@ export function stopAmbient(): void {
   ambient?.stop();
   ambient = null;
 }
+
+/** Call from a user gesture so iOS/Safari allow audio later. */
+export function unlockAudio(): void {
+  void audio();
+}

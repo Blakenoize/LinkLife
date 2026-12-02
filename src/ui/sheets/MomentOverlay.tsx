@@ -12,6 +12,9 @@ import { useGame } from '../context';
 import { useGameState } from '../game';
 import { RARITY_COLORS, familyLabel, mutationLabel, rarityLabel, stageLabel } from '../labels';
 import { useReducedMotion } from '../motion';
+import { playSfx } from '../audio';
+import { EVOLUTION_PATHS } from '../../core/genesis/catalog';
+import { traitsOf } from '../../core/traits';
 
 export function MomentOverlay(): ReactElement | null {
   const game = useGame();
@@ -34,6 +37,7 @@ export function MomentOverlay(): ReactElement | null {
   useEffect(() => {
     setRevealed(false);
     if (!moment) return;
+    playSfx(moment.kind === 'evolved' ? 'evolve' : 'mutate');
     const id = setTimeout(() => setRevealed(true), reduced || moment.kind === 'mutated' ? 50 : 1600);
     return () => clearTimeout(id);
   }, [moment, reduced]);
@@ -92,6 +96,9 @@ export function MomentOverlay(): ReactElement | null {
             {moment.kind === 'evolved' && (
               <>
                 <p className="lede">{t('evo.into', { stage: stageLabel(t, moment.to) })}</p>
+                {moment.to === 3 && c.genome.version === 2 && c.evolutionPath >= 0 && (
+                  <p className="path-reveal">{t('evo.pathChosen', { name: c.name, path: t(`path.${EVOLUTION_PATHS[traitsOf(c.genome).family][c.evolutionPath]}` as MessageKey) })}</p>
+                )}
                 <p className="hint">
                   {t('evo.aspect', { aspect: t(`aspect.${ASPECTS[ASPECTS.indexOf(moment.aspect)] ?? 'harmony'}` as MessageKey), desc: t(`aspectDesc.${moment.aspect}` as MessageKey) })}
                 </p>

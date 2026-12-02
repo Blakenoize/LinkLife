@@ -11,7 +11,8 @@ import { useI18n, type MessageKey } from '../../i18n';
 import type { Reaction } from '../../render/CreatureSvg';
 import { CreatureArt } from '../../render/CreatureArt';
 import { BIRTH_TIERS } from '../../core/genesis/rarity';
-import { playSfx } from '../audio';
+import { playSfx, startAmbient, stopAmbient, unlockAudio } from '../audio';
+import { Habitat } from '../../render/Habitat';
 import { Dialog } from '../components/Dialog';
 import { Icon, type IconName } from '../components/Icon';
 import { StatBar } from '../components/StatBar';
@@ -179,7 +180,7 @@ function reactionText(t: (k: MessageKey, v?: Record<string, string | number>) =>
 
 function CreatureStage({ creature, favorite }: { creature: Creature; favorite: boolean }): ReactElement {
   const game = useGame();
-  const { awayNotice } = useGameState(game);
+  const { awayNotice, settings } = useGameState(game);
   const { t } = useI18n();
   const [r, setR] = useState<ReactionState>({ reaction: null, key: 0, text: '', xp: 0 });
   const [sheet, setSheet] = useState<'share' | 'breed' | 'note' | null>(null);
@@ -197,7 +198,14 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
+  useEffect(() => {
+    if (!settings.sound) return;
+    startAmbient(traits.family);
+    return () => stopAmbient();
+  }, [settings.sound, traits.family]);
+
   const doAction = (action: ActionId): void => {
+    unlockAudio();
     const wasSleeping = creature.sleeping;
     const result = game.act(action);
     if (!result) return;
@@ -233,7 +241,8 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
           </span>
         </header>
 
-        <div className="creature-frame">
+        <div className="creature-frame with-habitat">
+          <Habitat family={traits.family} hour={new Date().getHours()} sleeping={creature.sleeping} sad={mood === 'sad' || mood === 'unwell'} happy={mood === 'happy'} />
           <button type="button" className="creature-button" onClick={() => doAction('pet')} aria-label={`${t('action.pet')}: ${creature.name}`}>
             <CreatureArt ref={svgRef} creature={creature} mood={mood} reaction={r.reaction} reactionKey={r.key} title={`${creature.name} — ${familyLabel(t, creature)}, ${stageLabel(t, creature.stage)}`} />
           </button>

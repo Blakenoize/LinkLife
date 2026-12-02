@@ -22,7 +22,7 @@ There is no server, no database, no account, no tracking. The internet itself
 is the creature's habitat.
 
 <p align="center">
-  <img src="docs/screenshots/creature.png" width="230" alt="A celestial Ember Soul with fairy wings, a halo and crystal growths" />
+  <img src="docs/screenshots/creature.png" width="230" alt="A celestial Divine Spirit in its sky realm habitat" />
   &nbsp;
   <img src="docs/screenshots/arrival.png" width="230" alt="A creature arriving through a link" />
   &nbsp;
@@ -37,29 +37,48 @@ is the creature's habitat.
 <summary>More screenshots</summary>
 <p align="center">
   <img src="docs/screenshots/egg.png" width="200" alt="A mysterious egg" />
-  <img src="docs/screenshots/evolution.png" width="200" alt="An evolution with a rare mutation" />
-  <img src="docs/screenshots/dna.png" width="200" alt="DNA view with hidden alleles and rarity breakdown" />
-  <img src="docs/screenshots/journey.png" width="200" alt="Journey timeline" />
+  <img src="docs/screenshots/hatch.png" width="200" alt="Hatching reveal with birth rarity" />
+  <img src="docs/screenshots/dna.png" width="200" alt="DNA view with hidden alleles, rarity views and fingerprint" />
+  <img src="docs/screenshots/codex.png" width="200" alt="Discovery Codex with silhouettes" />
 </p>
 </details>
 
 All screenshots are real renderings of the app (procedurally drawn creatures,
 no pre-made images).
 
-## Live demo
+## Play
 
-Once GitHub Pages is enabled for this repository (see
-[Deployment](#deployment)), the game is published at
-**https://blakenoize.github.io/LinkLife/**.
+**https://link-life.netlify.app** — the official website (static hosting on
+Netlify, no backend).
+
+## What's new in v1.1 — Genesis
+
+- **12 families** with their own anatomy, habitat, lore and movement:
+  Lunar Spirit, Forest Guardian, Ember Soul, Ocean Wanderer, Crystal Being,
+  Void Phantom, Cyber Familiar, Divine Spirit, Infernal Beast, Frost Soul,
+  Ancient Beast and Alien Entity.
+- **A new renderer** with 24 body plans, real lighting and textures.
+- **Every egg is a surprise**: family, rarity and genes are random and only
+  revealed when it hatches.
+- **100 mutations, 36 evolution paths, 20 personalities**, a **Discovery
+  Codex**, **habitats with day and night**, a **DNA fingerprint**, story cards
+  and clips.
+
+<p align="center">
+  <img src="docs/screenshots/genesis-gallery.png" width="720" alt="72 randomly generated Genesis creatures" />
+</p>
+
+Creatures from v1.0 keep their exact look and their links keep working.
 
 ## Features
 
-- **Procedural DNA** — 18 genes with two alleles each, dominant and recessive
-  traits: body shape and size, colours, eyes, ears, horns, wings, tail,
-  pattern, glow, personality, temperament, activity and mutation tendency.
-- **Six families** — Lunar Spirit, Forest Guardian, Ember Soul, Ocean
-  Wanderer, Crystal Being and the rare Void Phantom, each with its own palette,
-  marks and particles.
+- **Procedural DNA** — 20 genes with two alleles each (Genesis), dominant and
+  recessive traits with family compatibility rules: 24 body shapes, 128
+  palettes, 32 eye shapes, 32 eye colours, 24 ears, 32 horns, 24 wings,
+  24 tails, 48 patterns, 24 auras, 20 personalities, signature behaviours,
+  favourite activities and evolution tendencies.
+- **Twelve families** with their own silhouettes and anatomy — floating
+  spirits, quadrupeds, bipeds, machines, ghosts, swimmers, gems and aliens.
 - **Procedural SVG rendering** — identical DNA always draws the identical
   creature (per renderer version). No image assets.
 - **Living creatures** — breathing, blinking, floating, sleeping, reacting to
@@ -68,8 +87,15 @@ Once GitHub Pages is enabled for this repository (see
 - **Evolution** — Egg → Newborn → Juvenile → Adult → Ascended → Celestial.
   The care you give decides *how* it evolves (wings from play, horns from
   training, inner glow from closeness, …).
-- **15 mutations** and a transparent rarity score from Common to Mythic —
-  no loot boxes, no real money, no waiting walls.
+- **100 mutations** (visual and gameplay) and transparent rarity — birth,
+  genetic, mutation, evolution and an overall collector rating. No loot
+  boxes, no real money, no waiting walls, no paid draws.
+- **Fair randomness** — new eggs draw from `crypto.getRandomValues` with
+  rejection sampling: Common 65 %, Uncommon 25 %, Rare 8 %, Epic 1.8 %,
+  Legendary 0.19 %, Mythic 0.009999 %. Origin (0.000001 %) is reserved for a
+  future update and currently counts as Mythic. Everything else is derived
+  from the stored seed with the documented LL-PRNG-2 — reloading never changes
+  an egg.
 - **Time keeps flowing** while the app is closed, computed locally when you
   return. Creatures never die; neglect stops worsening after a day.
 - **The link system** — the complete creature in `#life=…`, validated,
@@ -124,8 +150,21 @@ build compatible apps.
   journey notes. The app reminds you before you share. Don't write private
   information into a creature.
 
+## Netlify
+
+The site is a static build. Either upload the contents of `dist/` (or a
+`LinkLife.zip` built from it) via Netlify's manual deploy, or connect the
+repository — [`netlify.toml`](netlify.toml) sets `npm ci && npm run build`
+and `dist`. [`public/_headers`](public/_headers) adds the CSP, security headers
+and cache rules (hashed assets immutable; page, manifest and service worker
+always revalidated so PWA updates arrive). The service worker cache is named
+after a hash of the build, so each deploy replaces the previous cache.
+
 ## Technical limitations
 
+- **Local randomness is not tamper-proof.** Rarities are drawn on the
+  device; nobody can guarantee global scarcity of a creature, and a DNA
+  fingerprint proves nothing about authenticity.
 - **No verification.** Ages, stats and achievements depend on the device clock
   and local storage. They can be edited by anyone with developer tools and are
   never presented as globally verified.

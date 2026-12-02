@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { createLink, hatch } from './helpers';
+import { createLink, dismissMoments, hatch } from './helpers';
 
 test('hatch → name → feed → play → link → fresh browser → adopt → continue', async ({ page, browser, baseURL }) => {
   await hatch(page, 'Lumi');
   await page.getByRole('button', { name: 'Feed', exact: true }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await dismissMoments(page);
   await expect(page.locator('.status-line')).not.toBeEmpty();
 
   const link = await createLink(page, 'Take good care of Lumi!');
@@ -28,6 +29,7 @@ test('hatch → name → feed → play → link → fresh browser → adopt → 
 
   // The journey continues on the new device.
   await recipient.getByRole('button', { name: 'Pet', exact: true }).click();
+  await dismissMoments(recipient);
   await recipient.getByRole('tab', { name: 'Lineage' }).click();
   await expect(recipient.getByText('Forked from snapshot')).toBeVisible();
 

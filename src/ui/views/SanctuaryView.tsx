@@ -35,7 +35,13 @@ function Card({ entry, active, timelines, onOpen, onDelete }: { entry: StoredCre
           {c.stage > 0 ? `${familyLabel(t, c)} · ${stageLabel(t, c.stage)}` : stageLabel(t, 0)}
         </span>
         <span className="card-meta">
-          <span style={{ color: RARITY_COLORS[rarity.tier] }}>{rarityLabel(t, rarity.tier)}</span> · {t('stat.generation')} {c.lineage.generation}
+          {/* An egg's rarity stays a secret until it hatches. */}
+          {c.stage > 0 && (
+            <>
+              <span style={{ color: RARITY_COLORS[rarity.tier] }}>{rarityLabel(t, rarity.tier)}</span> ·{' '}
+            </>
+          )}
+          {t('stat.generation')} {c.lineage.generation}
         </span>
         {timelines > 1 && <span className="badge">{t('sanctuary.timelines', { count: timelines })}</span>}
         {active && <span className="badge badge-active">{t('sanctuary.active')}</span>}
