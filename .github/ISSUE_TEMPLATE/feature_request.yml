@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an idea for LINKLIFE
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        LINKLIFE has firm principles: no servers, no accounts, no tracking, no paid or AI APIs,
+        no pressure mechanics and no creature death. Ideas that fit them are very welcome!
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it make LINKLIFE better?
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principles
+      options:
+        - label: This works without a server, account or third-party service.
+          required: true
