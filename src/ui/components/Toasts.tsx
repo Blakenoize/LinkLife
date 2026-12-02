@@ -11,7 +11,7 @@ export function Toasts(): ReactElement {
     <div className="toasts" role="status" aria-live="polite" aria-label={t('common.notifications')}>
       {toasts.map((toast) => {
         const vars = { ...(toast.vars ?? {}) };
-        if (typeof vars.achievement === 'string') vars.title = t(`achievement.${vars.achievement}.title` as MessageKey);
+        if (typeof vars.achievement === 'string') vars.title = vars.achievement.split(',').map((id) => t(`achievement.${id}.title` as MessageKey)).join(', ');
         return (
           <button key={toast.id} type="button" className={`toast toast-${toast.tone}`} onClick={() => game.dismissToast(toast.id)}>
             {toast.key ? t(toast.key as MessageKey, vars) : toast.text}

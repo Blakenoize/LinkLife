@@ -133,7 +133,7 @@ export class Game {
 
   toast(tone: Toast['tone'], key: string, vars?: Record<string, string | number>): void {
     const toast: Toast = { id: nextId++, text: '', key, vars, tone };
-    this.set({ toasts: [...this.state.toasts, toast].slice(-4) });
+    this.set({ toasts: [...this.state.toasts, toast].slice(-2) });
     setTimeout(() => this.dismissToast(toast.id), tone === 'error' ? 7000 : 4500);
   }
 
@@ -210,7 +210,8 @@ export class Game {
     for (const id of ids) achievements[id] = now;
     this.set({ achievements });
     void this.persistMeta('achievements', achievements);
-    for (const id of ids) this.toast('success', 'achievements.toast', { achievement: id });
+    // One toast per unlock burst, so several achievements never bury the controls.
+    this.toast('success', 'achievements.toast', { achievement: ids.join(',') });
   }
 
   /* ---------------- lifecycle ---------------- */

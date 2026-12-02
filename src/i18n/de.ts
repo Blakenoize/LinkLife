@@ -316,6 +316,7 @@ export const de: Messages = {
   'arrival.loading': 'Etwas kommt an…',
   'arrival.title': 'Ein Wesen ist angekommen',
   'arrival.subtitle': '{name} ist in einem Link hierher gereist.',
+  'arrival.entries': 'Reiseeinträge',
   'arrival.lastWords': 'Letzter Eintrag seiner Reise',
   'arrival.adopt': 'Adoptieren & Reise fortsetzen',
   'arrival.visit': 'Nur zu Besuch',

@@ -89,7 +89,7 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
             <dd>{c.lineage.generation}</dd>
           </div>
           <div>
-            <dt>{t('journey.title')}</dt>
+            <dt>{t('arrival.entries')}</dt>
             <dd>{c.journeyTotal}</dd>
           </div>
         </dl>

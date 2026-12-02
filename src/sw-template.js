@@ -40,10 +40,11 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(new URL('./', self.registration.scope).toString()).then((r) => r || Response.error())),
+        .catch(() => caches.match(new URL('./', self.registration.scope).toString(), { ignoreVary: true }).then((r) => r || Response.error())),
     );
     return;
   }
 
-  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+  // ignoreVary: precached entries were stored without the Origin header module scripts send.
+  event.respondWith(caches.match(request, { ignoreVary: true }).then((cached) => cached || fetch(request)));
 });

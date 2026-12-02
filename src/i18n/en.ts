@@ -314,6 +314,7 @@ export const en = {
   'arrival.loading': 'Something is arriving…',
   'arrival.title': 'A creature has arrived',
   'arrival.subtitle': '{name} traveled here inside a link.',
+  'arrival.entries': 'Journal entries',
   'arrival.lastWords': 'Last note in its journey',
   'arrival.adopt': 'Adopt & continue the journey',
   'arrival.visit': 'Just visiting',

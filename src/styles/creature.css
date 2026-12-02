@@ -5,10 +5,9 @@
   height: auto;
   overflow: visible;
 }
-.ll-creature g,
-.ll-creature path,
-.ll-creature ellipse,
-.ll-creature circle {
+/* Only animated (classed) elements get fill-box origins; plain SVG transform
+   attributes (e.g. the mirrored right wing) must keep their user-space origin. */
+.ll-creature [class] {
   transform-box: fill-box;
 }
 
