@@ -1,0 +1,7 @@
+# Netlify: static hosting from the site root. No functions, no backend.
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

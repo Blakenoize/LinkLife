@@ -203,6 +203,20 @@ The build uses relative asset paths, so it works under any repository path
 (`https://<user>.github.io/<repo>/`) or a custom domain without configuration.
 No secrets or API keys are needed.
 
+### Netlify (or any static host)
+
+The same build runs at a site root. Two options:
+
+- **Drag & drop:** run `npm run build`, zip the *contents* of `dist/` (or use a
+  `LinkLife.zip` release asset) and drop it into Netlify's manual deploy area.
+- **Git deploy:** connect the repository; [`netlify.toml`](netlify.toml) sets the
+  build command (`npm ci && npm run build`) and the publish directory (`dist`).
+
+[`public/_headers`](public/_headers) adds the Content-Security-Policy and other
+security headers, long-term caching for hashed assets and `no-cache` for the
+page and the service worker. No functions, redirects or environment variables
+are needed — links use the URL fragment, which never reaches the server.
+
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs typecheck, lint,
 unit tests, the production build and the Playwright suite on every push and
 pull request.
