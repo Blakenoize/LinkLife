@@ -103,7 +103,7 @@ const hsl = (h: number, s: number, l: number, a = 1): string => {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-const STAGE_SCALE: Record<Stage, number> = { 0: 0.8, 1: 0.74, 2: 0.86, 3: 1, 4: 1.05, 5: 1.08 };
+const STAGE_SCALE: Record<Stage, number> = { 0: 0.8, 1: 0.82, 2: 0.9, 3: 1, 4: 1.04, 5: 1.07 };
 
 /** Normalised (unit radius) body outline point for angle θ. */
 function shapePoint(shape: BodyShape | 'star', theta: number): Pt {
@@ -201,7 +201,7 @@ export function computePhenotype(input: PhenotypeInput): Phenotype {
   let sizeFactor = 0.88 + traits.size * 0.24 + aspectCount('vigor') * 0.04;
   if (active.has('giant')) sizeFactor += 0.16;
   if (active.has('tiny')) sizeFactor -= 0.16;
-  const r = 38 * sizeFactor * STAGE_SCALE[stage];
+  const r = 41 * sizeFactor * STAGE_SCALE[stage];
   const cx = 100;
   const cy = 120 - (stage === 1 ? -6 : 0);
   const shape: BodyShape | 'star' = active.has('starform') && stage >= 3 ? 'star' : traits.bodyShape;

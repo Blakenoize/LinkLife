@@ -101,6 +101,8 @@ export type ParsedFile =
       activeId: string | null;
       achievements: Record<string, number>;
       settings: BackupSettings;
+      /** Unix seconds from the file, or null when missing/invalid. */
+      exportedAt: number | null;
     };
 
 /** Parses either kind of .linklife file. All content is treated as untrusted. */
@@ -142,7 +144,9 @@ export async function parseLinklifeFile(text: string): Promise<ParsedFile> {
       country: isCountryCode(s.country) ? s.country : '',
     };
     const activeId = typeof data.activeId === 'string' && /^[0-9a-f]{16}$/.test(data.activeId) ? data.activeId : null;
-    return { kind: 'backup', creatures, rejected, activeId, achievements, settings };
+    const parsedDate = typeof data.exportedAt === 'string' && data.exportedAt.length < 40 ? Date.parse(data.exportedAt) : NaN;
+    const exportedAt = Number.isFinite(parsedDate) ? Math.floor(parsedDate / 1000) : null;
+    return { kind: 'backup', creatures, rejected, activeId, achievements, settings, exportedAt };
   }
   throw new CodecError('not-linklife');
 }

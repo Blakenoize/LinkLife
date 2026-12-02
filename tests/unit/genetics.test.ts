@@ -13,7 +13,10 @@ describe('genetics', () => {
     for (let s = 0; s < 200; s++) {
       const g = generateGenome(s * 977);
       expect(g.alleles).toHaveLength(ALLELE_COUNT);
-      for (const a of g.alleles) expect(a).toBeGreaterThanOrEqual(0), expect(a).toBeLessThanOrEqual(255);
+      for (const a of g.alleles) {
+        expect(a).toBeGreaterThanOrEqual(0);
+        expect(a).toBeLessThanOrEqual(255);
+      }
     }
   });
 

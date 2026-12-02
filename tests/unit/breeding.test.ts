@@ -24,9 +24,10 @@ describe('breeding', () => {
       const { egg } = breed(a, b, s, T0);
       for (let l = 0; l < LOCUS_COUNT; l++) {
         const [ca, cb] = [egg.genome.alleles[l * 2], egg.genome.alleles[l * 2 + 1]];
-        const fromA = [a.genome.alleles[l * 2], a.genome.alleles[l * 2 + 1]].includes(ca);
-        const fromB = [b.genome.alleles[l * 2], b.genome.alleles[l * 2 + 1]].includes(cb);
-        if (fromA && fromB) inheritedOk++;
+        const inA = (x: number | undefined) => [a.genome.alleles[l * 2], a.genome.alleles[l * 2 + 1]].includes(x);
+        const inB = (x: number | undefined) => [b.genome.alleles[l * 2], b.genome.alleles[l * 2 + 1]].includes(x);
+        // Parent order is normalised by lineage id, so either slot may hold either parent's allele.
+        if ((inA(ca) && inB(cb)) || (inB(ca) && inA(cb))) inheritedOk++;
       }
     }
     expect(inheritedOk / (40 * LOCUS_COUNT)).toBeGreaterThan(0.85);
