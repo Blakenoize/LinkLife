@@ -16,6 +16,11 @@ export type ActionId = (typeof ACTIONS)[number];
 export type Counters = Record<ActionId, number>;
 
 export interface Genome {
+  /**
+   * 1 = legacy genome (v1.0, 18 loci, renderer v1, kept forever unchanged).
+   * 2 = Genesis genome (v1.1+, 20 loci, renderer v2).
+   */
+  version: 1 | 2;
   /** Unsigned 32-bit seed used for deterministic visual details (spot placement…). */
   seed: number;
   /** Two alleles per locus, flattened: [locus0a, locus0b, locus1a, …]. Each 0..255. */
@@ -126,4 +131,11 @@ export interface Creature {
   /** Total journey entries ever written (including ones trimmed from links). */
   journeyTotal: number;
   lineage: Lineage;
+  /**
+   * Birth rarity tier (0 common … 5 mythic, 6 origin) rolled once when the egg
+   * was created, or -1 for creatures without one (all v1.0 creatures).
+   */
+  birthRarity: number;
+  /** Evolution path index (0..2) chosen at the adult evolution, or -1. Genome v2 only. */
+  evolutionPath: number;
 }

@@ -22,8 +22,9 @@ import { familyDef, type FamilyId, type FamilyMark, type ParticleKind } from '..
 import type { Creature, Stage } from '../core/types';
 import { smoothClosedPath, type Pt } from './geometry';
 
-export { RENDERER_VERSION } from '../core/version';
-import { RENDERER_VERSION } from '../core/version';
+// The legacy renderer is frozen at version 1: its seeds must never change.
+import { LEGACY_RENDERER_VERSION as RENDERER_VERSION } from '../core/version';
+export { RENDERER_VERSION };
 
 export interface Palette {
   body: string;

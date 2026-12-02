@@ -388,6 +388,9 @@ function FamilyMark({ c }: { c: Ctx }): ReactElement | null {
       );
     case 'veil':
       return <path d={polygonPath(starPoints(fx, fy, s * 1.1, s * 0.3, 4))} fill={p.accent} className="ll-twinkle" />;
+    default:
+      // Genesis families are drawn by renderer v2 only.
+      return null;
   }
 }
 

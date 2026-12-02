@@ -3,7 +3,7 @@ import { expressTraits, expressVariant, LOCI } from '../../core/genetics';
 import { MUTATIONS } from '../../core/mutation';
 import { personalityDef } from '../../core/personality';
 import { computeRarity } from '../../core/rarity';
-import { RENDERER_VERSION } from '../../core/version';
+import { rendererFor } from '../../core/version';
 import type { Creature, Stage } from '../../core/types';
 import { useI18n, type MessageKey } from '../../i18n';
 import { RARITY_COLORS, mutationLabel, rarityLabel, stageLabel } from '../labels';
@@ -108,7 +108,7 @@ export function DnaPanel({ creature }: { creature: Creature }): ReactElement {
         </ul>
       )}
       <p className="meta-line">
-        {t('dna.seed')}: <code>{creature.genome.seed.toString(16).padStart(8, '0')}</code> · {t('dna.renderer', { version: RENDERER_VERSION })}
+        {t('dna.seed')}: <code>{creature.genome.seed.toString(16).padStart(8, '0')}</code> · {t('dna.renderer', { version: rendererFor(creature.genome.version) })}
       </p>
     </div>
   );

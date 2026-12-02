@@ -6,8 +6,8 @@
  * express the more dominant one. Numeric loci are co-dominant: the expressed
  * value is the mean of both alleles.
  */
-import { FAMILY_IDS, type FamilyId } from './species';
-import { PERSONALITY_IDS, type PersonalityId } from './personality';
+import { FAMILY_IDS, LEGACY_FAMILY_COUNT, type FamilyId } from './species';
+import { LEGACY_PERSONALITY_COUNT, PERSONALITY_IDS, type PersonalityId } from './personality';
 import { createRng, weightedIndex, type Rng } from './random';
 import type { Genome } from './types';
 
@@ -112,9 +112,10 @@ const FAMILY_VARIANTS: readonly VariantDef<FamilyId>[] = [
   v('crystal', 18, 1, 2),
   v('void', 18, 1, 3),
 ];
-const PERSONALITY_VARIANTS: readonly VariantDef<PersonalityId>[] = PERSONALITY_IDS.map((id) => v(id, 1, 1, 0));
+// Frozen: the legacy locus only knows the first 9 personalities.
+const PERSONALITY_VARIANTS: readonly VariantDef<PersonalityId>[] = PERSONALITY_IDS.slice(0, LEGACY_PERSONALITY_COUNT).map((id) => v(id, 1, 1, 0));
 
-if (FAMILY_VARIANTS.map((f) => f.id).join() !== FAMILY_IDS.join()) {
+if (FAMILY_VARIANTS.map((f) => f.id).join() !== FAMILY_IDS.slice(0, LEGACY_FAMILY_COUNT).join() || PERSONALITY_VARIANTS.length !== 9) {
   throw new Error('Family variant order mismatch');
 }
 
@@ -281,7 +282,7 @@ export function generateGenome(seed: number): Genome {
       alleles.push(def.kind === 'categorical' ? randomCategoricalAllele(rng, def.variants) : rng.int(256));
     }
   }
-  return { seed: seed >>> 0, alleles };
+  return { version: 1, seed: seed >>> 0, alleles };
 }
 
 /** Returns the locus definition (for UI/genome explorers). */

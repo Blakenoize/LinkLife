@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeBase64Url, encodeBase64Url } from '../../src/codec/base64url';
-import { FORMAT_VERSION, MAX_BODY_BYTES, pack, packSync, serializeBody, unpack, unpackSync } from '../../src/codec/binary';
+import { FORMAT_VERSION, MAX_BODY_BYTES, minimalVersion, pack, packSync, serializeBody, unpack, unpackSync } from '../../src/codec/binary';
 import { deflateRaw } from '../../src/codec/compress';
 import { CodecError } from '../../src/codec/errors';
 import { LINK_INPUT_MAX_CHARS, LINK_TARGET_CHARS, buildLink, decodePayload, encodeLinkPayload, extractPayload, payloadFromHash } from '../../src/codec/link';
@@ -51,7 +51,7 @@ describe('binary format', () => {
     const decoded = await unpack(await pack(c, 'abcdef0123456789'));
     expect(decoded.creature).toEqual(c);
     expect(decoded.snapshotId).toBe('abcdef0123456789');
-    expect(decoded.version).toBe(FORMAT_VERSION);
+    expect(decoded.version).toBe(minimalVersion(c));
   });
 
   it('round-trips through the synchronous storage path', () => {
@@ -98,7 +98,7 @@ describe('binary format', () => {
     for (const patch of cases) {
       const bad = { ...c, ...patch } as Creature;
       const body = serializeBody(bad, '');
-      const bytes = Uint8Array.from([FORMAT_VERSION, 0, ...body]);
+      const bytes = Uint8Array.from([minimalVersion(bad), 0, ...body]);
       expect(await code(unpack(bytes))).toBe('invalid-data');
     }
   });
@@ -109,7 +109,7 @@ describe('binary format', () => {
     const { crc32 } = await import('../../src/codec/crc32');
     const tampered = Uint8Array.from([...content, 1, 2, 3]);
     const crc = crc32(tampered);
-    const bytes = Uint8Array.from([FORMAT_VERSION, 0, ...tampered, crc & 255, (crc >>> 8) & 255, (crc >>> 16) & 255, crc >>> 24]);
+    const bytes = Uint8Array.from([2, 0, ...tampered, crc & 255, (crc >>> 8) & 255, (crc >>> 16) & 255, crc >>> 24]);
     expect(await code(unpack(bytes))).toBe('invalid-data');
   });
 

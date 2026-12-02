@@ -11,7 +11,22 @@ export const PERSONALITY_IDS = [
   'chaotic',
   'calm',
   'mysterious',
+  // v1.1 Genesis (only genome v2 can express these; legacy genomes use the first 9)
+  'energetic',
+  'dreamy',
+  'clever',
+  'grumpy',
+  'affectionate',
+  'adventurous',
+  'protective',
+  'sleepy',
+  'independent',
+  'majestic',
+  'mischievous',
 ] as const;
+
+/** Legacy (genome v1) personality locus has exactly these 9 variants. Never change. */
+export const LEGACY_PERSONALITY_COUNT = 9;
 export type PersonalityId = (typeof PERSONALITY_IDS)[number];
 
 export interface PersonalityDef {
@@ -43,6 +58,17 @@ export const PERSONALITIES: readonly PersonalityDef[] = [
   { id: 'chaotic', favorite: 'play', energyDrain: 1.15, happinessDecay: 1.1, xpGain: 1, mutationChance: 1.6, exoticBias: 1.2, animSpeed: 1.4, animBounce: 1.4 },
   { id: 'calm', favorite: 'pet', energyDrain: 0.85, happinessDecay: 0.75, xpGain: 1, mutationChance: 0.8, exoticBias: 1, animSpeed: 0.75, animBounce: 0.7 },
   { id: 'mysterious', favorite: 'sleep', energyDrain: 1, happinessDecay: 1, xpGain: 1, mutationChance: 1.3, exoticBias: 1.5, animSpeed: 0.9, animBounce: 0.8 },
+  { id: 'energetic', favorite: 'play', energyDrain: 1.3, happinessDecay: 1, xpGain: 1.1, mutationChance: 1.05, exoticBias: 1, animSpeed: 1.5, animBounce: 1.6 },
+  { id: 'dreamy', favorite: 'sleep', energyDrain: 0.9, happinessDecay: 0.9, xpGain: 1, mutationChance: 1.2, exoticBias: 1.3, animSpeed: 0.7, animBounce: 0.7 },
+  { id: 'clever', favorite: 'train', energyDrain: 1, happinessDecay: 1, xpGain: 1.2, mutationChance: 1, exoticBias: 1, animSpeed: 1, animBounce: 0.9 },
+  { id: 'grumpy', favorite: 'feed', energyDrain: 0.95, happinessDecay: 1.25, xpGain: 1, mutationChance: 1, exoticBias: 1, animSpeed: 0.8, animBounce: 0.5 },
+  { id: 'affectionate', favorite: 'pet', energyDrain: 1, happinessDecay: 0.8, xpGain: 1, mutationChance: 0.95, exoticBias: 1, animSpeed: 1.1, animBounce: 1.2 },
+  { id: 'adventurous', favorite: 'play', energyDrain: 1.15, happinessDecay: 1, xpGain: 1.1, mutationChance: 1.15, exoticBias: 1.1, animSpeed: 1.2, animBounce: 1.3 },
+  { id: 'protective', favorite: 'train', energyDrain: 1, happinessDecay: 0.8, xpGain: 1.05, mutationChance: 0.9, exoticBias: 1, animSpeed: 0.9, animBounce: 0.8 },
+  { id: 'sleepy', favorite: 'sleep', energyDrain: 0.7, happinessDecay: 0.9, xpGain: 0.9, mutationChance: 0.95, exoticBias: 1, animSpeed: 0.6, animBounce: 0.4 },
+  { id: 'independent', favorite: 'train', energyDrain: 0.9, happinessDecay: 0.7, xpGain: 1.05, mutationChance: 1.05, exoticBias: 1.1, animSpeed: 0.9, animBounce: 0.8 },
+  { id: 'majestic', favorite: 'pet', energyDrain: 0.9, happinessDecay: 0.85, xpGain: 1, mutationChance: 1.1, exoticBias: 1.4, animSpeed: 0.75, animBounce: 0.6 },
+  { id: 'mischievous', favorite: 'play', energyDrain: 1.1, happinessDecay: 1.1, xpGain: 1, mutationChance: 1.35, exoticBias: 1.2, animSpeed: 1.35, animBounce: 1.4 },
 ];
 
 export function personalityDef(index: number): PersonalityDef {

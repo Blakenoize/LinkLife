@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { BREEDING_MIN_STAGE } from '../../core/breeding';
 import { suggestName } from '../../core/creature';
 import { evolutionStatus } from '../../core/evolution';
-import { expressTraits } from '../../core/genetics';
+import { traitsOf } from '../../core/traits';
 import { LIMITS } from '../../core/limits';
-import { personalityDef } from '../../core/personality';
 import { computeRarity } from '../../core/rarity';
 import { moodOf, type ActionOutcome } from '../../core/simulation';
 import type { ActionId, Creature } from '../../core/types';
@@ -148,11 +147,11 @@ function CreatureStage({ creature, favorite }: { creature: Creature; favorite: b
   const svgRef = useRef<SVGSVGElement>(null);
 
   const phenotype = useMemo(() => computePhenotype(creature), [creature]);
-  const traits = useMemo(() => expressTraits(creature.genome), [creature.genome]);
+  const traits = useMemo(() => traitsOf(creature.genome), [creature.genome]);
   const rarity = useMemo(() => computeRarity(creature), [creature]);
   const evo = evolutionStatus(creature);
   const mood = moodOf(creature);
-  const favoriteAction = personalityDef(traits.personalityIndex).favorite;
+  const favoriteAction = traits.favorite;
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);

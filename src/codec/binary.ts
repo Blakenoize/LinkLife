@@ -8,10 +8,11 @@
  * The body ends with a CRC-32 of everything before it (inside the body).
  */
 import { ALLELE_COUNT } from '../core/genetics';
+import { ALLELE_COUNT_V2 } from '../core/genesis/genome';
 import { bytesToHex, hexToBytes } from '../core/ids';
 import { LIMITS } from '../core/limits';
 import { ACTIONS, JOURNEY_EVENTS, type AncestorRef, type Counters, type Creature, type JourneyEntry, type MutationRecord, type Stage } from '../core/types';
-import { RENDERER_VERSION } from '../core/version';
+import { rendererFor } from '../core/version';
 import { ByteReader, ByteWriter } from './bytes';
 import { deflateRaw, inflateRaw, compressionSupported } from './compress';
 import { crc32 } from './crc32';
@@ -19,7 +20,7 @@ import { CodecError } from './errors';
 import { validateCreature } from './validate';
 
 /** Current format version written by this implementation. */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 /** Oldest version this implementation can still read (and migrate). */
 export const MIN_FORMAT_VERSION = 1;
 export const FLAG_DEFLATE = 1;
@@ -58,11 +59,20 @@ function readCounters(r: ByteReader): Counters {
 const STR_BYTES = (chars: number): number => chars * 4;
 
 /** Serialises the body (uncompressed, with trailing CRC). */
-export function serializeBody(creature: Creature, snapshotId: string, version: number = FORMAT_VERSION): Uint8Array {
+/**
+ * Smallest format version able to represent the creature. Legacy creatures stay
+ * on v2 so that apps older than v1.1 can still open their links.
+ */
+export function minimalVersion(creature: Creature): number {
+  return creature.genome.version === 1 && creature.birthRarity < 0 && creature.evolutionPath < 0 ? 2 : 3;
+}
+
+export function serializeBody(creature: Creature, snapshotId: string, version: number = minimalVersion(creature)): Uint8Array {
   if (version < MIN_FORMAT_VERSION || version > FORMAT_VERSION) throw new CodecError('unsupported-version');
+  if (version < 3 && minimalVersion(creature) === 3) throw new CodecError('unsupported-version', 'creature needs a newer format');
   const c = creature;
   const w = new ByteWriter();
-  w.u8(RENDERER_VERSION);
+  w.u8(rendererFor(c.genome.version));
   writeId(w, snapshotId);
   w.str(c.name);
   w.u32(c.genome.seed >>> 0);
@@ -105,6 +115,10 @@ export function serializeBody(creature: Creature, snapshotId: string, version: n
     w.str(e.country);
     if (version >= 2) w.str(e.message);
   }
+  if (version >= 3) {
+    // Genesis extension: genome version, birth rarity + 1, evolution path + 1 (0 = none).
+    w.u8(c.genome.version).u8(c.birthRarity + 1).u8(c.evolutionPath + 1);
+  }
   const body = w.finish();
   return new ByteWriter().bytes(body).u32(crc32(body)).finish();
 }
@@ -123,7 +137,7 @@ export function parseBody(body: Uint8Array, version: number): Decoded {
   const name = r.str(STR_BYTES(LIMITS.NAME_MAX));
   const seed = r.u32();
   const alleleCount = r.u8();
-  if (alleleCount !== ALLELE_COUNT) throw new CodecError('invalid-data', 'allele count');
+  if (alleleCount !== ALLELE_COUNT && !(version >= 3 && alleleCount === ALLELE_COUNT_V2)) throw new CodecError('invalid-data', 'allele count');
   const alleles = Array.from(r.bytes(alleleCount));
   const stage = r.u8();
   if (stage > 5) throw new CodecError('invalid-data', 'stage');
@@ -194,11 +208,22 @@ export function parseBody(body: Uint8Array, version: number): Decoded {
       message: version >= 2 ? r.str(STR_BYTES(LIMITS.MESSAGE_MAX)) : '',
     });
   }
+  let genomeVersion: 1 | 2 = 1;
+  let birthRarity = -1;
+  let evolutionPath = -1;
+  if (version >= 3) {
+    const gv = r.u8();
+    if (gv !== 1 && gv !== 2) throw new CodecError('invalid-data', 'genome version');
+    genomeVersion = gv;
+    birthRarity = r.u8() - 1;
+    evolutionPath = r.u8() - 1;
+  }
+  if (alleleCount !== (genomeVersion === 2 ? ALLELE_COUNT_V2 : ALLELE_COUNT)) throw new CodecError('invalid-data', 'allele count for genome');
   if (r.remaining !== 0) throw new CodecError('invalid-data', 'trailing bytes');
 
   const creature: Creature = {
     name,
-    genome: { seed, alleles },
+    genome: { version: genomeVersion, seed, alleles },
     stage: stage as Stage,
     bornAt,
     hatchedAt,
@@ -223,6 +248,8 @@ export function parseBody(body: Uint8Array, version: number): Decoded {
       journeyCount,
       ancestors,
     },
+    birthRarity,
+    evolutionPath,
   };
   return { creature: validateCreature(creature), snapshotId: snapshotRaw === ZERO_ID ? '' : snapshotRaw, version, rendererVersion };
 }
@@ -236,7 +263,7 @@ export interface PackOptions {
 /** Full packed form: header + (optionally compressed) body. */
 export async function pack(creature: Creature, snapshotId: string, options: PackOptions = {}): Promise<Uint8Array> {
   validateCreature(creature);
-  const version = options.version ?? FORMAT_VERSION;
+  const version = options.version ?? minimalVersion(creature);
   const body = serializeBody(creature, snapshotId, version);
   let flags = 0;
   let payload = body;
@@ -253,7 +280,7 @@ export async function pack(creature: Creature, snapshotId: string, options: Pack
 /** Synchronous variant without compression (used for local storage). */
 export function packSync(creature: Creature, snapshotId = ''): Uint8Array {
   validateCreature(creature);
-  return new ByteWriter().u8(FORMAT_VERSION).u8(0).bytes(serializeBody(creature, snapshotId)).finish();
+  return new ByteWriter().u8(minimalVersion(creature)).u8(0).bytes(serializeBody(creature, snapshotId)).finish();
 }
 
 function header(bytes: Uint8Array): { version: number; flags: number; body: Uint8Array } {

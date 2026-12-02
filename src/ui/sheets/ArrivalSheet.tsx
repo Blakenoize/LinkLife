@@ -1,10 +1,10 @@
 /** Shown when a creature arrives through a link or file. Never overwrites anything. */
 import { useMemo, type ReactElement } from 'react';
 import { FORMAT_VERSION } from '../../codec/binary';
-import { expressTraits } from '../../core/genetics';
+import { traitsOf } from '../../core/traits';
 import { computeRarity } from '../../core/rarity';
 import { moodOf } from '../../core/simulation';
-import { RENDERER_VERSION } from '../../core/version';
+import { rendererFor } from '../../core/version';
 import { useI18n, type MessageKey } from '../../i18n';
 import { CreatureSvg } from '../../render/CreatureSvg';
 import { computePhenotype } from '../../render/phenotype';
@@ -73,7 +73,7 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
         )}
         <h3 className="title">{c.name || t('egg.title')}</h3>
         <p className="subtitle">
-          {familyLabel(t, c)} · {stageLabel(t, c.stage)} · {t(`personality.${expressTraits(c.genome).personality}` as MessageKey)}
+          {familyLabel(t, c)} · {stageLabel(t, c.stage)} · {t(`personality.${traitsOf(c.genome).personality}` as MessageKey)}
         </p>
         <span className="rarity-chip" style={{ color: RARITY_COLORS[rarity.tier], borderColor: RARITY_COLORS[rarity.tier] }}>
           {rarityLabel(t, rarity.tier)}
@@ -104,7 +104,7 @@ export function ArrivalSheet({ onDone }: { onDone: () => void }): ReactElement |
           </figure>
         )}
         {arrival.decoded.version < FORMAT_VERSION && <p className="hint">{t('arrival.oldFormat', { version: arrival.decoded.version })}</p>}
-        {arrival.decoded.rendererVersion > RENDERER_VERSION && <p className="hint">{t('arrival.newRenderer')}</p>}
+        {arrival.decoded.rendererVersion > rendererFor(arrival.decoded.creature.genome.version) && <p className="hint">{t('arrival.newRenderer')}</p>}
         <p className="notice">
           <Icon name="info" size={18} />
           {relation.kind === 'parallel'

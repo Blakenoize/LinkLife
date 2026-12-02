@@ -6,9 +6,13 @@
 import { isCountryCode } from '../core/countries';
 import { STAGE_XP } from '../core/evolution';
 import { ALLELE_COUNT } from '../core/genetics';
+import { ALLELE_COUNT_V2 } from '../core/genesis/genome';
+import { ORIGIN_ENABLED } from '../core/genesis/rarity';
+import { PATH_STAGE } from '../core/evolution';
+import { traitsOf } from '../core/traits';
 import { ID_PATTERN } from '../core/ids';
 import { LIMITS, sanitizeText } from '../core/limits';
-import { MUTATIONS } from '../core/mutation';
+import { LEGACY_MUTATION_COUNT, MUTATIONS } from '../core/mutation';
 import { FAMILIES } from '../core/species';
 import { ACTIONS, ASPECTS, JOURNEY_EVENTS, type Creature } from '../core/types';
 import { CodecError } from './errors';
@@ -31,7 +35,8 @@ export function validateCreature(c: Creature): Creature {
   check(c.stage === 0 || c.name.length > 0, 'name required after hatching');
 
   check(isInt(c.genome.seed, 0, 0xffffffff), 'genome seed');
-  check(Array.isArray(c.genome.alleles) && c.genome.alleles.length === ALLELE_COUNT, 'allele count');
+  check(c.genome.version === 1 || c.genome.version === 2, 'genome version');
+  check(Array.isArray(c.genome.alleles) && c.genome.alleles.length === (c.genome.version === 2 ? ALLELE_COUNT_V2 : ALLELE_COUNT), 'allele count');
   check(c.genome.alleles.every((a) => isInt(a, 0, 255)), 'allele range');
 
   check(isInt(c.bornAt, 0, LIMITS.TIME_MAX), 'bornAt');
@@ -59,9 +64,18 @@ export function validateCreature(c: Creature): Creature {
 
   check(c.mutations.length <= LIMITS.MUTATIONS_MAX, 'mutation count');
   const keys = new Set<string>();
+  const genesis = c.genome.version === 2;
+  const groups = new Set<string>();
+  const family = traitsOf(c.genome).family;
   for (const m of c.mutations) {
     const def = MUTATIONS[m.id];
     check(def !== undefined, 'mutation id');
+    check(genesis || m.id < LEGACY_MUTATION_COUNT, 'mutation not available to legacy genomes');
+    if (genesis && def?.group) {
+      check(!groups.has(def.group), 'mutation group conflict');
+      groups.add(def.group);
+    }
+    if (genesis && def?.families) check(def.families.includes(family), 'mutation not available to family');
     check(isInt(m.stage, 0, 5) && isInt(m.at, 0, LIMITS.TIME_MAX), 'mutation fields');
     check(!keys.has(def!.key), 'duplicate mutation');
     keys.add(def!.key);
@@ -88,6 +102,12 @@ export function validateCreature(c: Creature): Creature {
     check(isInt(a.generation, 1, LIMITS.GENERATION_MAX), 'ancestor generation');
   }
   check(l.ancestors.length === 0 || l.generation > 1, 'ancestors on a wild creature');
+
+  // Genesis fields.
+  check(isInt(c.birthRarity, -1, ORIGIN_ENABLED ? 6 : 5), 'birth rarity');
+  check(isInt(c.evolutionPath, -1, 2), 'evolution path');
+  check(genesis || (c.birthRarity === -1 && c.evolutionPath === -1), 'genesis fields on a legacy genome');
+  check(!genesis || (c.stage >= PATH_STAGE) === (c.evolutionPath >= 0), 'evolution path vs stage');
 
   check(c.journey.length <= LIMITS.JOURNEY_MAX, 'journey length');
   check(isInt(c.journeyTotal, c.journey.length, LIMITS.JOURNEY_COUNT_MAX), 'journey total');
